@@ -11,5 +11,6 @@
     "skipLibCheck": true,
     "resolveJsonModule": true
   },
-  "include": ["src", "examples"]
+  "include": ["src", "examples"],
+  "exclude": ["examples/importer.ts"]
 }
