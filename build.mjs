@@ -13,7 +13,9 @@ import {
 } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID, createHash } from "node:crypto";
-import { isBuiltin } from "node:module";
+import { createRequire, isBuiltin } from "node:module";
+
+const dependencyResolver = createRequire(import.meta.url);
 
 const manifest = JSON.parse(await readFile("manifest.json", "utf8"));
 const portable = manifest.backend === undefined;
@@ -39,6 +41,10 @@ const backend =
   manifest.backend === undefined
     ? undefined
     : packageContract.validateBackendManifest(manifest.backend);
+const agent =
+  manifest.agent === undefined
+    ? undefined
+    : packageContract.readAgentPluginManifest(manifest.agent);
 
 /** skills/<id>/ 下每个目录是一个 Skill：必须有带 description 的 SKILL.md，全部文件原样打包。 */
 async function collectSkills(staging) {
@@ -117,8 +123,7 @@ try {
     if (!locale) continue;
     if ((await lstat(entry.name)).isSymbolicLink() || !entry.isFile())
       throw new Error(`多语言说明必须是普通文件：${entry.name}`);
-    if (localizedReadmes.has(locale))
-      throw new Error(`多语言说明存在重复语言：${entry.name}`);
+    if (localizedReadmes.has(locale)) throw new Error(`多语言说明存在重复语言：${entry.name}`);
     const content = await readFile(entry.name, "utf8");
     if (!content.trim()) throw new Error(`${entry.name} 不能为空`);
     localizedReadmes.set(locale, entry.name);
@@ -175,6 +180,10 @@ try {
                 builder.onResolve({ filter: /.*/ }, args => {
                   if (isBuiltin(args.path))
                     return { errors: [{ text: `浏览器入口不能依赖 Node 内置模块：${args.path}` }] };
+                  if (args.path.startsWith("@tau/plugins/") && !shared.includes(args.path)) {
+                    const resolved = dependencyResolver.resolve(args.path, { paths: [args.resolveDir] });
+                    if (path.basename(resolved) !== "runtime.js") return { path: resolved };
+                  }
                 });
               },
             },
@@ -219,12 +228,37 @@ try {
         )
           throw new Error(`后台包含未打包依赖：${dependency.path}`);
   }
+  if (agent) {
+    for (const entry of agent.modules) {
+      await build({
+        entryPoints: [path.join("src", entry.replace(/\.(?:mjs|cjs|js)$/, ".ts"))],
+        outfile: path.join(staging, entry),
+        bundle: true,
+        platform: "node",
+        format: entry.endsWith(".mjs") ? "esm" : "cjs",
+        target: "es2022",
+      });
+    }
+    for (const file of agent.assets ?? []) {
+      let current = ".";
+      for (const part of file.split("/")) {
+        current = path.join(current, part);
+        if ((await lstat(current)).isSymbolicLink())
+          throw new Error(`Agent 资源不能包含符号链接：${file}`);
+      }
+      if (!(await lstat(current)).isFile()) throw new Error(`Agent 资源必须是普通文件：${file}`);
+      const target = path.join(staging, file);
+      await mkdir(path.dirname(target), { recursive: true });
+      await cp(current, target);
+    }
+  }
   const integrity = {};
   for (const file of [
     ...(skillPackage || templatePackage ? [] : ["main.js"]),
     ...templateFiles,
     ...(styles ? ["main.css"] : []),
     ...(backend ? [backend.entry] : []),
+    ...(agent ? [...agent.modules, ...(agent.assets ?? [])] : []),
     ...skills.files,
   ])
     integrity[file] = createHash("sha256")

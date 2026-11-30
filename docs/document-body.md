@@ -10,7 +10,7 @@ if (snapshot) {
   await context.content.edit(
     card.contentRef,
     { op: "append", content: { markdown: "今天读完了第三章。" } },
-    { expectedRevision: snapshot.revision },
+    { expectedRevision: snapshot.revision }
   );
 }
 ```
@@ -30,7 +30,10 @@ await context.data.cards.create({
 });
 
 // 复制一份已有正文：Tau 内部整份复制，插件拿不到正文内容
-await context.data.articles.create({ title: "读书笔记（副本）", content: { copyOf: card.contentRef } });
+await context.data.articles.create({
+  title: "读书笔记（副本）",
+  content: { copyOf: card.contentRef },
+});
 
 // 共用本插件内容的正文：新卡片与插件内容是同一份正文，改一处另一处同步变化
 await context.data.cards.create({ content: { shareOf: note.contentRef } });
@@ -45,6 +48,7 @@ await context.data.cards.create({ content: { shareOf: note.contentRef } });
 
 - `nodes` 只检查结构：顶层是元素，元素有 `type` 和非空的 `children`，文字节点有 `text`。Tau 不认识的节点类型（例如来自未安装的插件）原样保存，安装对应插件后即可正常显示。
 - 原样搬运读到的节点时，把同时读到的 `contracts` 一起传回。它记录了插件块的数据版本，缺了它，其他插件的块可能变成只读，见[块的数据版本与协作](editor-collaboration.md#在插件里搬运正文)。只新建自己插件的块时可以省略。
+- `markdown` 也接受带 `<!-- tau-markdown:1 -->` 文档头的 Tau Markdown，可保留节点身份、表格行底色、未知属性和随文携带的插件数据契约。保留文档头与 `tau-meta` 契约信息；结构损坏时会报错。默认的 `content.read` 返回普通 Markdown，需要完整搬运正文时仍优先使用 `nodes` 与 `contracts`。
 - `content.read({ format: "nodes" })` 的结果带 `schemaVersion`。节点结构有不兼容的变化时它会增加，插件可以与 `EDITOR_NODE_SCHEMA_VERSION` 比较，判断自己是否认得这些节点。
 - 正文中的待办勾选项由 Tau 维护身份，复制或搬运后各自独立，不需要插件处理。
 - `copyOf` 的来源可以是卡片、文章、项目文档或任一插件内容的正文。复制的是当前内容，之后两份互不影响。
@@ -83,7 +87,7 @@ const current = await context.content.read(card.contentRef);
 const { revision } = await context.content.edit(
   card.contentRef,
   { op: "replaceText", find: "第三章", markdown: "第四章" },
-  { expectedRevision: current!.revision },
+  { expectedRevision: current!.revision }
 );
 ```
 

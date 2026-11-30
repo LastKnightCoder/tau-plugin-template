@@ -4,7 +4,7 @@
 
 ## 准备环境
 
-- Node.js 22 或更高版本。
+- Node.js 22.13 或更高版本。
 - pnpm 11.9.0（`npm install -g pnpm@11.9.0`）。
 - 在 GitHub 上用 [插件模板](https://github.com/LastKnightCoder/tau-plugin-template) 创建自己的仓库（「Use this template」），再克隆到本地。
 

@@ -49,6 +49,52 @@ export function HelpButton() {
 
 `Dialog`、`Drawer`、`Popover`、`Select`、`Menu` 自己处理 Esc 和手机的系统返回键；自己画的浮层怎样接 Esc，见[页面显示状态与 Esc](pages.md#页面显示状态与-esc)。
 
+### 输入时刻
+
+只需要输入时刻时，用 `TimeField`。`value` 与 `onValueChange` 使用 `HH:mm` 字符串，`step` 控制快捷网格的分钟间隔，默认 15 分钟；用户仍可键入任意分钟：
+
+```tsx
+import { useState } from "react";
+import { TimeField } from "@tau/ui";
+
+export function ReminderTime() {
+  const [time, setTime] = useState("09:00");
+  return <TimeField value={time} onValueChange={setTime} step={15} />;
+}
+```
+
+输入 `9` 或 `9:5` 时，失焦后分别整理为 `09:00`、`09:05`；无效输入在失焦时恢复上次有效值。需要按 Enter 提交时传 `onSubmit(time)`。
+
+### 浮层避让与跟随
+
+工具条的浮层需要避开正在编辑的对象时，在 `Popover` 或 `AnchoredPanel` 上传入 `avoid`。回调在每次定位时返回对象的视口坐标；没有需要避开的对象时返回 `null`。对象随画布平移等操作移动时，同时打开 `followAnchor`：
+
+```tsx
+import { Button, Popover } from "@tau/ui";
+
+export function ObjectOptions({ target }: { target: HTMLElement | null }) {
+  return (
+    <Popover
+      trigger={<Button>对象选项</Button>}
+      avoid={() => target?.getBoundingClientRect() ?? null}
+      followAnchor
+    >
+      <div>选择对象的显示方式</div>
+    </Popover>
+  );
+}
+```
+
+有足够空间时，浮层会移到避让区域四周；空间不足时仍按普通定位显示。只在需要逐帧跟随移动对象时打开 `followAnchor`。
+
+### 关闭确认框后继续操作
+
+`ConfirmDialog` 的 `onConfirm` 处理确认动作，`onAfterClose` 在退场结束后调用。需要等确认框完全关闭再打开另一层界面时，用 `onAfterClose`；取消关闭也会调用它，需要时由自己的状态判断是否继续。
+
+### 定位设置行
+
+`SettingRow` 可以传 `id`，让页面通过 `document.getElementById(id)?.scrollIntoView()` 滚动到这一行。ID 使用插件专属前缀，避免与其他设置重复。
+
 ### 迁移 fillRemaining
 
 从 UI 0.6.0 升级到 0.7.0 时，搜索 `ResizableAndHideableSidebar` 的 `fillRemaining` 属性。按面板的用途迁移：
@@ -61,7 +107,11 @@ export function HelpButton() {
 import { useState, type ReactNode } from "react";
 import { ResizableAndHideableSidebar } from "@tau/ui";
 
-export function SplitPane({ open, sidebar, content }: {
+export function SplitPane({
+  open,
+  sidebar,
+  content,
+}: {
   open: boolean;
   sidebar: ReactNode;
   content: ReactNode;
