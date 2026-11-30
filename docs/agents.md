@@ -8,7 +8,7 @@ Agent 运行模块在桌面会话的 Node 进程中执行，用来接入引擎�
 
 ```json
 {
-  "targets": { "desktop": { "minAppVersion": "0.68.1" } },
+  "targets": { "desktop": { "minAppVersion": "0.70.0" } },
   "agent": {
     "apiVersion": 1,
     "runtime": "node",
