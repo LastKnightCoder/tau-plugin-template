@@ -32,10 +32,10 @@
       ]
     }
   },
-  "version": "1.2.6",
+  "version": "1.2.7",
   "targets": {
     "desktop": {
-      "minAppVersion": "0.59.4"
+      "minAppVersion": "0.70.0"
     },
     "android": {
       "minAppVersion": "0.2.4"
