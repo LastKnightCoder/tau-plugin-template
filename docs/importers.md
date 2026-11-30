@@ -4,9 +4,9 @@
 
 支持的平台与客户端要求见[多端适配](portability.md#导入专用格式)。注册前检查 `context.importers`。插件停用后会取消扫描并移除入口；已经完成的扫描计划和已导入正文由 Tau 保存。
 
-安装包含此接口的 SDK 后再切换示例入口。默认计数器仍可使用已发布 SDK；专用格式示例在被入口导入后参与类型检查。
+安装 SDK `0.67.0` 或更新版本后再切换示例入口。导入器需要 Tau 桌面端 `0.70.0` 或更新版本，专用格式示例在被入口导入后参与类型检查。
 
-完整示例在 `examples/importer.ts`，数据在 `examples/importer-fixture.taujsonl`：逐行读取 JSONL，生成目录、两篇互链正文和一张暂存图片。将入口改为 `export { default } from "../examples/importer"`，并将 manifest 的 targets 限定为 desktop 后构建。
+完整示例在 `examples/importer.ts`，数据在 `examples/importer-fixture.taujsonl`：逐行读取 JSONL，生成目录、两篇互链正文和一张暂存图片。将入口改为 `export { default } from "../examples/importer"`，将 manifest 的 targets 限定为 desktop，并设置 `minAppVersion: "0.70.0"` 后构建。
 
 每份文档要有在此次来源中唯一且稳定的 `sourceId`。可以提供 Markdown，或编辑器节点与对应契约；不要把已有资料库正文 ID 当作导入身份。
 
