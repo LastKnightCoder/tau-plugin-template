@@ -12,8 +12,8 @@ importers:
         specifier: 5.90.16
         version: 5.90.16(react@19.2.0)
       '@tau/plugins':
-        specifier: npm:@xiongtao.xt/tau-plugins@0.66.0
-        version: '@xiongtao.xt/tau-plugins@0.66.0(@aws-sdk/credential-provider-node@3.972.99)(@smithy/signature-v4@5.7.5)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(slate-dom@0.147.0(slate@0.126.2))(ws@8.23.1)'
+        specifier: npm:@xiongtao.xt/tau-plugins@0.67.0
+        version: '@xiongtao.xt/tau-plugins@0.67.0(@aws-sdk/credential-provider-node@3.972.99)(@smithy/signature-v4@5.7.5)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(slate-dom@0.147.0(slate@0.126.2))(ws@8.23.1)'
       '@tau/ui':
         specifier: npm:@xiongtao.xt/tau-ui@0.8.0
         version: '@xiongtao.xt/tau-ui@0.8.0(react-dom@19.2.0(react@19.2.0))(react@19.2.0)'
@@ -423,8 +423,8 @@ packages:
   '@types/retry@0.12.0':
     resolution: {integrity: sha512-wWKOClTTiizcZhXnPY4wikVAwmdYHp8q6DmC+EJUzAMsycb7HB32Kh9RN4+0gExjmPmZSAQjgURXIGATPegAvA==}
 
-  '@xiongtao.xt/tau-plugins@0.66.0':
-    resolution: {integrity: sha512-ARmWtS6xd1AdVytUcKE7KrSIath7ow4oa4/cuxtQarTahpTHa49oNSA7uBqePgmFC6lAg/1JTqhzQcDB4DJOSg==}
+  '@xiongtao.xt/tau-plugins@0.67.0':
+    resolution: {integrity: sha512-rJb/t4JTEIYpAVsQCcJTijCHI0pb4a457e/SsHa2NPDyxvOE+P8rAhmKTYM+bJEJAmyhLRw4uA44nG0u4+gshw==}
     peerDependencies:
       react: 19.2.0
       react-dom: 19.2.0
@@ -867,7 +867,7 @@ snapshots:
       '@aws-sdk/types': 3.975.1
       '@smithy/core': 3.41.1
       '@smithy/fetch-http-handler': 5.8.1
-      '@smithy/node-http-handler': 4.12.1
+      '@smithy/node-http-handler': 4.14.2
       '@smithy/types': 4.20.0
       tslib: 2.9.1
 
@@ -1313,7 +1313,7 @@ snapshots:
 
   '@types/retry@0.12.0': {}
 
-  '@xiongtao.xt/tau-plugins@0.66.0(@aws-sdk/credential-provider-node@3.972.99)(@smithy/signature-v4@5.7.5)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(slate-dom@0.147.0(slate@0.126.2))(ws@8.23.1)':
+  '@xiongtao.xt/tau-plugins@0.67.0(@aws-sdk/credential-provider-node@3.972.99)(@smithy/signature-v4@5.7.5)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(slate-dom@0.147.0(slate@0.126.2))(ws@8.23.1)':
     dependencies:
       '@earendil-works/pi-coding-agent': 1.5.2(@aws-sdk/credential-provider-node@3.972.99)(@smithy/signature-v4@5.7.5)(ws@8.23.1)
       '@types/react': 19.2.0
