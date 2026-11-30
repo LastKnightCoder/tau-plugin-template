@@ -13,9 +13,7 @@
 import { createClient } from "@tau/plugins/publish-client";
 
 // 入口 HTML 里写 <meta name="tau-manifest" content="__TAU_MANIFEST__" />，发布时 Tau 换成清单地址
-const manifestPath = document.querySelector<HTMLMetaElement>(
-  'meta[name="tau-manifest"]',
-)?.content;
+const manifestPath = document.querySelector<HTMLMetaElement>('meta[name="tau-manifest"]')?.content;
 if (!manifestPath) throw new Error("缺少数据清单");
 const client = createClient({
   manifestUrl: new URL(manifestPath, document.baseURI).href,
@@ -47,14 +45,16 @@ if (item) {
 
 `settings.appearance` 是用户在 Tau 里设置的正文外观，发布的博客要和用户在 Tau 里看到的一致：
 
-| 字段                 | 说明                                                                                                                                        |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `image.borderRadius` | 正文图片的圆角                                                                                                                              |
-| `image.shadow`       | 正文图片的阴影                                                                                                                              |
-| `highlight.style`    | 背景高亮的笔触，对应「设置 › 外观 › 高亮」：`flat`（平涂）、`chisel`（平头荧光笔）、`swipe`（下半划线）、`grain`（干笔颗粒），缺省为 `flat` |
+| 字段                    | 说明                                                                                                                                        |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `image.borderRadius`    | 正文图片的圆角                                                                                                                              |
+| `image.shadow`          | 正文图片的阴影                                                                                                                              |
+| `highlight.style`       | 背景高亮的笔触，对应「设置 › 外观 › 高亮」：`flat`（平涂）、`chisel`（平头荧光笔）、`swipe`（下半划线）、`grain`（干笔颗粒），缺省为 `flat` |
+| `codeBlock.wrap`        | 代码块默认是否自动换行，对应「设置 › 外观 › 代码块」，缺省为 `false`                                                                        |
+| `codeBlock.lineNumbers` | 代码块默认是否显示行号，同在「设置 › 外观 › 代码块」，缺省为 `true`                                                                         |
 
-- 用 `@tau/blog` 的 `ContentRenderer` 时，它从内容数据的 `settings` 读取这些值，图片外观和高亮笔触都会自动生效，模板不需要处理。
-- 自己渲染正文时，带背景高亮的文本节点有 `highlight` 字段（颜色名，如 `"yellow"`）。`style` 为 `flat` 时铺满背景色；其他值画成马克笔的样子，例如用 SVG 或渐变背景画出笔头和笔触。不认识的值按 `flat` 处理。
+- 用 `@tau/blog` 的 `ContentRenderer` 时，它从内容数据的 `settings` 读取这些值，图片外观、代码块显示和高亮笔触都会自动生效，模板不需要处理。
+- 自己渲染正文时，代码块节点带 `wrap` 或 `lineNumbers` 字段就以节点为准，没有才用 `codeBlock` 里的默认值。带背景高亮的文本节点有 `highlight` 字段（颜色名，如 `"yellow"`）。`style` 为 `flat` 时铺满背景色；其他值画成马克笔的样子，例如用 SVG 或渐变背景画出笔头和笔触。不认识的值按 `flat` 处理。
 
 ### 站点信息与模板字段
 

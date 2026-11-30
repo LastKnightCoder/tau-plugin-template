@@ -24,7 +24,7 @@ const controller = new AbortController();
 try {
   const { css } = await context.services.tailwind.compile(
     { source: '<div class="p-4">Hello</div>', language: "html" },
-    { signal: controller.signal },
+    { signal: controller.signal }
   );
 } catch (error) {
   if (error instanceof Error && error.name === "AbortError") return;
@@ -40,8 +40,7 @@ try {
 
 ```ts
 const { css } = await context.services.tailwind.compile({
-  source:
-    '<section class="p-4 rounded-tau-md bg-surface text-ink-1">Hello</section>',
+  source: '<section class="p-4 rounded-tau-md bg-surface text-ink-1">Hello</section>',
   language: "html",
 });
 ```
@@ -59,8 +58,7 @@ const { css } = await context.services.tailwind.compile({
 ```ts
 import type { Descendant } from "@tau/plugins";
 
-const parsed =
-  await context.services.markdown.deserialize("# 标题\n\n- [x] 已完成");
+const parsed = await context.services.markdown.deserialize("# 标题\n\n- [x] 已完成");
 const nodes: Descendant[] = parsed.nodes;
 
 const { markdown } = await context.services.markdown.serialize(nodes);
@@ -71,7 +69,8 @@ const { html, css } = await context.services.markdown.render(markdown, {
 
 - 语法与 Tau 编辑器一致：标题、列表与任务列表、表格、代码、数学公式、图片与媒体、Tau 的扩展语法等。
 - 节点只是数据，与任何一篇笔记都没有关联，也不会写进编辑器。
-- 每次解析可能生成新的节点 ID，不要依赖反复解析保留节点身份。
+- 普通 Markdown 每次解析可能生成新的节点 ID，不要依赖反复解析保留节点身份。
+- `deserialize` 和 `render` 也识别带 `<!-- tau-markdown:1 -->` 文档头的 Tau Markdown，保留其中的节点身份与属性；结构损坏时会报错。`serialize` 输出普通 Markdown，不能用它代替原生文本的完整往返。需要复制已有正文时，使用[正文输入](document-body.md#正文输入)的 `nodes` 与 `contracts`。
 - 自己构造节点时按 SDK 的类型来：文本节点是 `{ type: "formatted", text: "..." }`，不是只有 `{ text }`。
 
 ### 转换结果中的警告
@@ -116,7 +115,7 @@ const result = await context.services.ffmpeg.run(
   },
   {
     onProgress: ({ time }) => console.log("已处理", time, "秒"),
-  },
+  }
 );
 const output = result.files[0].data;
 ```
@@ -152,16 +151,12 @@ function Preview({ source }: { source: string }) {
     const controller = new AbortController();
     services.markdown
       .render(source, { signal: controller.signal })
-      .then((result) => setHtml(result.html))
+      .then(result => setHtml(result.html))
       .catch(() => undefined);
     return () => controller.abort();
   }, [services, source]);
 
-  return html ? (
-    <div dangerouslySetInnerHTML={{ __html: html }} />
-  ) : (
-    <pre>{source}</pre>
-  );
+  return html ? <div dangerouslySetInnerHTML={{ __html: html }} /> : <pre>{source}</pre>;
 }
 ```
 

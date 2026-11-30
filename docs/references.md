@@ -112,7 +112,7 @@ if (folder) setSource(folder);
 
 ```ts
 await context.app.open(ref, { placement: "window" }); // 在独立窗口打开
-await context.app.open(chatRef, { placement: "dock" }); // 在右侧停靠栏打开对话
+await context.app.open(ref, { placement: "dock" }); // 在右侧停靠栏打开，不离开当前页面
 await context.app.open(ref, { at: { block: 3 } }); // 打开并滚动到第 4 块
 ```
 
@@ -120,11 +120,12 @@ await context.app.open(ref, { at: { block: 3 } }); // 打开并滚动到第 4 �
 | ----------- | ------------------------------------ | -------------------------------------------------------------------------- |
 | `placement` | `page`（默认）：主窗口的页面         | 全部                                                                       |
 |             | `window`：独立编辑窗口，已打开时聚焦 | 卡片、文章、项目文档                                                       |
-|             | `dock`：右侧停靠栏，不离开当前页面   | 主对话                                                                     |
+|             | `dock`：右侧停靠栏，不离开当前页面   | 卡片、文章、项目文档、日记、主对话                                         |
 | `at`        | `{ block }`：第几个顶层块，从 0 开始 | 卡片、文章、项目文档、日记、插件内容；不能与 `window` 同用，越界时停在开头 |
 
 - `block` 与 [`content.read({ format: "nodes" })`](document-body.md#读取) 返回的 `nodes` 下标一致。
 - 打开后滚动到那一块并短暂高亮，不会改变选区。
+- 在停靠栏打开会叠在停靠栏当前内容之上，用户点栏头的返回回到之前的内容。
 - 不支持的组合直接抛错，不会悄悄改用别的位置。手机上只有 `page`。
 - 打开插件内容并定位时，你的插件页面会收到页面参数 `at`，原样传给 `<ContentEditor at={params.at}>` 即可，见[嵌入正文编辑器](document-body.md#嵌入正文编辑器)。
 
