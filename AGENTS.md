@@ -17,7 +17,7 @@
 - 运行状态放在 `create` 返回的闭包或组件里，不放在模块顶层。不要缓存 `context` 留到下次启用。
 - 通过 `context` 注册的东西会自动清理；自己创建的计时器、监听、连接交给 `context.register`。异步任务响应 `context.signal`，写回界面前检查 `context.signal.aborted`。
 - 网络请求用 `context.fetch` 并检查 `response.ok`；长连接用 `context.websocket.connect`。存储、网络响应、用户配置等外部数据读取后先校验类型。
-- 插件代码运行在浏览器环境，不能导入 Node.js 模块；需要 Node.js 时按 `docs/backend.md` 添加本机后台（仅桌面）。
+- 普通插件入口运行在浏览器环境，不能导入 Node.js 模块；需要本机后台时读 `docs/backend.md`，需要会话中的原生 Agent 运行模块时读 `docs/agents.md`（均仅桌面）。
 - 编辑器块的渲染代码也用于手机和博客，不要依赖 `activate` 或 `context`，见 `docs/editor.md`、`docs/editor-source-media.md`。块里的图片、视频、音频用 `MediaImage` 等组件显示，存地址的字段写进节点的 `resources`。
 - 新写的编辑器块和白板元素声明 `dataVersion: 1`；修改已发布的数据结构时按 `docs/editor-collaboration.md` 或 `docs/whiteboard.md` 提高版本。
 - 样式选择器加插件专属前缀；用 Tailwind 时用 `prefix()` 给全部类名加前缀，见 `docs/ui-components.md`。

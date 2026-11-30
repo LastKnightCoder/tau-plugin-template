@@ -96,6 +96,7 @@ export default definePlugin({
 | 给 AI 提供使用说明，或单独发布一套 Skill                     | [Skill](skills.md)                |
 | 编译 Tailwind、转换 Markdown、处理音视频                     | [编译与转换服务](services.md)     |
 | 运行 Node.js 代码、调用本机程序                              | [本机后台](backend.md)            |
+| 给会话装配原生 Agent 扩展与运行模块                          | [Agent 运行模块](agents.md)       |
 | 接入同步存储、图床、语音、图片生成、嵌入模型、视频、博客发布 | [服务提供方](providers/README.md) |
 | 开发独立博客站点，读取 Tau 发布的数据                        | [站点数据](site-data.md)          |
 

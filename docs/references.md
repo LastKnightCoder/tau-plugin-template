@@ -93,6 +93,19 @@ await context.app.open(ref);
 
 手机上能选择和打开的类型更少，几处打开位置也不同，见[多端适配](portability.md#各平台可用的接口)。
 
+## 选择本机文件或文件夹
+
+要让用户指定本机上的文件或文件夹（比如导入目录、本地包），在点击回调里调用 `context.app.pickLocalPaths`，它会打开系统的选择对话框，返回用户选中的绝对路径；用户取消时返回空数组：
+
+```ts
+const [folder] = await context.app.pickLocalPaths({ type: "directory" });
+if (folder) setSource(folder);
+```
+
+- `type` 为 `file` 或 `directory`；`multiple` 默认 `false`；`title` 设置对话框标题；`filters` 只对文件生效，如 `[{ name: "图片", extensions: ["png", "jpg"] }]`。
+- 只能在用户操作之后调用，只在桌面可用。
+- 插件只拿到路径字符串，Tau 不会替插件读取文件。要读取内容，在[本机后台](backend.md)里用 Node 的文件接口处理。
+
 ### 打开位置与定位
 
 `open` 的第二个参数可以指定打开在哪里、滚动到正文哪一处。比如让用户在独立窗口里读清单中的一篇文章：
