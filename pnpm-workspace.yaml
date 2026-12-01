@@ -12,6 +12,8 @@ minimumReleaseAgeExclude:
   - "@xiongtao.xt/tau-plugins@0.66.0"
   - "@xiongtao.xt/tau-plugins@0.67.0"
   - "@xiongtao.xt/tau-plugins@0.68.0"
+  - "@xiongtao.xt/tau-plugins@0.69.0"
+  - "@xiongtao.xt/tau-plugins@0.70.0"
   - "@xiongtao.xt/tau-ui@0.6.0"
   - "@xiongtao.xt/tau-ui@0.7.0"
   - "@xiongtao.xt/tau-ui@0.7.1"
