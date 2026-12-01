@@ -124,7 +124,7 @@ export default definePlugin({
 | `render`                   | 渲染组件，收到 `element`，返回 SVG 内容                                              |
 | `presentation`             | 可选。`label`（类型名）、`icon`（图标）、`getName(element)`（列表中显示的名称）      |
 | `create`                   | 可选。创建方式，声明后才能注册创建型工具，见[创建工具](#创建工具)                    |
-| `interaction`              | 可选。缩放手柄与连接点，见下文                                                       |
+| `interaction`              | 可选。缩放手柄、连接点与倾斜，见下文                                                 |
 | `schema`                   | 可选。约束 `data` 结构的 [Standard Schema](https://standardschema.dev)，必须同步校验 |
 | `dataVersion`              | `data` 结构的版本，正整数，从 `1` 开始，与插件的版本号无关，见[数据版本](#数据版本)  |
 | `collaboration.textFields` | 可选。`data` 里需要多人同时编辑的顶层字符串字段，修改方式见[文本字段](#文本字段)     |
@@ -156,7 +156,7 @@ const sticky = defineElement<StickyData>({
 });
 ```
 
-### 缩放与连接
+### 缩放、连接与倾斜
 
 ```ts
 interaction: {
@@ -168,6 +168,21 @@ interaction: {
 - `resize.handles` 可选 `corners`（只有四角）或 `all`（默认，四角加四边）。`preserveAspectRatio` 默认 `false`，用户按住 Shift 时仍可等比缩放。
 - 缩放手柄、吸附、撤销都由 Tau 处理，不要在元素里自己画缩放手柄。
 - `connect: "rect"` 让元素有矩形连接点，可以用连线连接。不声明就没有连接点。
+
+元素需要像随手贴上去那样稍微歪一点时，声明 `tilt`：
+
+```ts
+interaction: {
+  resize: { handles: "corners" },
+  tilt: { max: 12 },
+},
+```
+
+- 角度存在元素的 `rotation`，单位是度，绕元素中心转，正数顺时针。`render` 照常按没有倾斜的 `x`、`y`、`width`、`height` 画，Tau 会把元素连同选框、缩放手柄一起转过去。
+- 选中元素后，属性栏末尾会出现「倾斜」：几档预设角度和「随手一点」，档位按 `max` 生成。拖缩放手柄时沿元素自己的方向缩放，对侧保持不动；倾斜时不做吸附。
+- 点击按倾斜后的形状判断，框选按倾斜后的外接范围判断。自己声明了 `isHit` 或 `getBounds` 的，以自己的为准。
+- `max` 取 1～30。新建时想带上初始角度，在 `create.build` 返回的元素里写 `rotation`，超过 `max` 的部分按 `max` 显示。
+- 同时声明 `connect` 时，连接点跟着倾斜：箭头连在倾斜后的边上，折线箭头的首末段垂直于这条边。简略预览里不画倾斜。
 
 ### 显示名称
 
@@ -316,11 +331,12 @@ api.updateElementData(createdIds[0], { label: "方块" });
 
 ### 文本字段
 
-`collaboration.textFields` 里的字段要通过文本句柄修改，不要用 `updateElementData` 整段覆盖，这样两人同时编辑时会按字符合并。便签的编辑框：
+`collaboration.textFields` 里的字段不要用 `updateElementData` 整段覆盖，否则两人同时编辑时会互相覆盖。直接在元素上输入文字用 `ElementTextField`，它按字符合并修改，输入法组合、撤销重做和只读状态都由宿主处理。便签双击进入编辑：
 
 ```tsx
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
+  ElementTextField,
   useWhiteboardAPI,
   type TypedBoardElement,
 } from "@tau/plugins/whiteboard";
@@ -329,65 +345,54 @@ interface StickyData {
   text: string;
 }
 
-// 只把改动的那一段交给句柄，两人同时编辑时才能按字符合并
-function diff(before: string, after: string) {
-  let start = 0;
-  while (start < before.length && before[start] === after[start]) start++;
-  let end = 0;
-  while (
-    end < before.length - start &&
-    before[before.length - 1 - end] === after[after.length - 1 - end]
-  )
-    end++;
-  return {
-    offset: start,
-    remove: before.length - start - end,
-    text: after.slice(start, after.length - end),
-  };
-}
-
-export function StickyEditor({
+export function Sticky({
   element,
 }: {
   element: TypedBoardElement<StickyData>;
 }) {
   const api = useWhiteboardAPI();
-  const [binding] = useState(() => api.getTextBinding(element.id, "text"));
-  const [draft, setDraft] = useState(() => binding.getSnapshot().value);
-  const [error, setError] = useState<string | null>(null);
-
-  // 协作者的修改到达时刷新显示；卸载时释放句柄
-  useEffect(() => {
-    const stop = binding.subscribe(() => setDraft(binding.getSnapshot().value));
-    return () => {
-      stop();
-      binding.dispose();
-    };
-  }, [binding]);
-
+  const [editing, setEditing] = useState(false);
   return (
-    <>
-      <textarea
-        value={draft}
-        readOnly={api.readonly}
-        onChange={(event) => {
-          const next = event.target.value;
-          const { value, revision } = binding.getSnapshot();
-          setDraft(next);
-          try {
-            binding.edit({ ...diff(value, next), revision });
-            setError(null);
-          } catch {
-            // 版本过期或已变成只读：保留用户的输入，不要用新值覆盖
-            setError("修改没有保存");
-          }
-        }}
-      />
-      {error && <p role="alert">{error}</p>}
-    </>
+    <foreignObject
+      x={element.x}
+      y={element.y}
+      width={element.width}
+      height={element.height}
+      onDoubleClick={(event) => {
+        if (api.readonly) return;
+        event.stopPropagation();
+        setEditing(true);
+      }}
+    >
+      {editing ? (
+        <ElementTextField
+          elementId={element.id}
+          field="text"
+          multiline
+          autoFocus
+          onDone={() => setEditing(false)}
+        />
+      ) : (
+        <p>{element.data.text}</p>
+      )}
+    </foreignObject>
   );
 }
 ```
+
+| 属性                 | 说明                                                                 |
+| -------------------- | -------------------------------------------------------------------- |
+| `elementId`、`field` | 本插件的元素和已声明的文本字段；其他字段会报错                       |
+| `multiline`          | 用多行输入框，Enter 换行。默认单行，Enter 结束编辑                   |
+| `autoFocus`          | 出现时聚焦并全选                                                     |
+| `onDone`             | 失焦、单行按 Enter 或按 Escape 时调用，在这里退出编辑状态            |
+| 其余                 | `placeholder`、`className`、`style`、`aria-label` 原样作用在输入框上 |
+
+- 输入框获得焦点期间，画布的快捷键、粘贴和拖动选择都会让位，在输入框里按 Delete 只删文字。
+- 修改无法保存时（例如版本过期、画布变成只读），输入框保留已输入的文字、变成只读并显示原因。
+- 需要 Tau 桌面端 0.71.0 或更新版本。
+
+需要自己处理文字时（例如统计字数、做非输入框的编辑界面），用 `api.getTextBinding(element.id, field)` 取文本句柄：
 
 - `binding.getSnapshot()` 读取 `{ value, revision }`，`binding.subscribe(listener)` 监听变化，`binding.edit({ offset, remove, text, revision })` 按位置修改。
 - 在组件里取一次句柄并复用，卸载时调用 `dispose`。页面隐藏后组件的 effect 会清理，句柄随之失效，再次显示时重新取。
