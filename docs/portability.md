@@ -48,7 +48,7 @@
 | 正文文字装饰（`textDecorations`） | ✓ | | 桌面主窗口可以标记词语、选择目标并悬停预览，见[编辑器交互](editor-interactions.md#在正文中标出文字) |
 | 编辑器块（`editorExtensions`、`editorCodecs`）                 | ✓    | ✓             | 见[编辑器块](#编辑器块)                                                                                                   |
 | `sync`、`upload`、`tts`、`asr`、`images` 提供方                | ✓    | ✓             | 见[服务提供方](#服务提供方)                                                                                               |
-| `embeddings`、`video`、`publish` 提供方                        | ✓    |               |                                                                                                                           |
+| `embeddings`、`video`、`audio`、`publish` 提供方               | ✓    |               |                                                                                                                           |
 | `permissions`、`data`、`content`、`events`                     | ✓    | 部分          | 手机能读写卡片、文章、项目、项目文档、待办和日程；白板、Notebook、材料与对话只有桌面能读，见[读写用户数据](user-data.md)  |
 | `app`                                                          | ✓    | 部分          | 手机可以选择、描述和打开上述内容与插件内容，`run` 只有新建卡片、插入项目文档和协作共享，见[引用用户的内容](references.md) |
 | `ContentEditor`、`ContentPreview`、`EntityRef`                 | ✓    | 部分          | 手机上在插件页面与设置里可用，能引用的类型与 `app` 相同，见[正文](document-body.md#嵌入正文编辑器)                        |

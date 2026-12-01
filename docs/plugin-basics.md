@@ -53,6 +53,7 @@
 | `whiteboard`    | 白板元素                      |
 | `voice`         | 语音合成、语音识别            |
 | `video`         | 在线视频来源                  |
+| `audio`         | 在线音频来源，如播客平台      |
 | `blog-publish`  | 博客发布目标                  |
 | `blog-template` | 博客模板                      |
 
@@ -143,39 +144,39 @@ create: () => ({
 
 `activate` 收到的 `context` 是插件使用 Tau 能力的唯一入口。页面、设置组件也会通过 props 拿到同一个 `context`。
 
-| 属性                                                                       | 用途                                         | 文档                                                                   |
-| -------------------------------------------------------------------------- | -------------------------------------------- | ---------------------------------------------------------------------- |
-| `pluginId`、`workspaceId`                                                  | 当前插件 ID 与工作区 ID（不要解析工作区 ID） |                                                                        |
-| `signal`                                                                   | 本次运行结束时中止                           | [取消与清理](#取消与清理)                                              |
-| `environment`                                                              | 当前平台与指针类型                           | [多端适配](portability.md#读取运行环境)                                |
-| `register`                                                                 | 托管需要清理的资源                           | [取消与清理](#取消与清理)                                              |
-| `pages`、`navigation`                                                      | 注册页面与功能入口                           | [页面与入口](pages.md)                                                 |
-| `sidebar`                                                                  | 桌面侧边栏的分组、角标与子项                 | [页面与入口 · 侧边栏](pages.md#侧边栏)                                 |
-| `settings`                                                                 | 注册设置区域                                 | [设置与命令 · 设置](settings-and-commands.md#设置)                     |
-| `commands`                                                                 | 注册命令                                     | [设置与命令 · 命令](settings-and-commands.md#命令)                     |
-| `home`                                                                     | 注册首页面板                                 | [挂到 Tau 的界面里 · 首页面板](app-surfaces.md#首页面板)               |
-| `actions`                                                                  | 在卡片、文章、项目文档的菜单里加动作         | [挂到 Tau 的界面里 · 对象动作](app-surfaces.md#对象动作)               |
-| `views`                                                                    | 在卡片、文章、项目文档详情里放区块           | [挂到 Tau 的界面里 · 详情区块](app-surfaces.md#详情区块)               |
-| `notebooks`                                                                | 在 Notebook 的生成菜单里加产物               | [挂到 Tau 的界面里 · Notebook 输出](app-surfaces.md#notebook-输出)     |
-| `notifications`                                                            | 发送通知                                     | [通知、语音输入与朗读 · 通知](notifications-and-voice.md#通知)         |
-| `speech`                                                                   | 语音输入，拿到识别文字                       | [通知、语音输入与朗读 · 语音输入](notifications-and-voice.md#语音输入) |
-| `tts.open`                                                                 | 用用户选的语音服务朗读文字                   | [通知、语音输入与朗读 · 朗读](notifications-and-voice.md#朗读)         |
-| `storage`                                                                  | 插件私有存储                                 | [存储与网络](storage-and-network.md)                                   |
-| `fetch`                                                                    | 网络请求                                     | [存储与网络 · 网络请求](storage-and-network.md#网络请求)               |
-| `websocket`                                                                | WebSocket 连接                               | [存储与网络 · WebSocket](storage-and-network.md#websocket)             |
-| `app`                                                                      | 选择与打开已有内容、导出与演示               | [引用用户的内容](references.md)                                        |
-| `permissions`                                                              | 查询与申请权限                               | [权限](permissions.md)                                                 |
-| `data`、`events`                                                           | 查询、修改用户数据，订阅变化                 | [读写用户数据](user-data.md)                                           |
-| `content`                                                                  | 读写正文                                     | [正文](document-body.md)                                               |
-| `entities`、`records`、`links`、`transaction`                              | 插件自己的内容、记录、关联与原子提交         | [插件内容与记录](plugin-content.md)                                    |
-| `upload.save`                                                              | 把文件存进用户的资源存储                     | [插件内容与记录 · 保存资源文件](plugin-content.md#保存资源文件)        |
-| `excerpts`、`materials`                                                    | 摘录与材料动作                               | [摘录](excerpts.md)                                                    |
-| `flashcards`                                                               | 闪卡                                         | [闪卡](flashcards.md)                                                  |
-| `ai`                                                                       | 调用大模型                                   | [AI](ai.md)                                                            |
-| `mcp`、`chat`                                                              | 给 AI 提供工具、自定义工具结果的展示         | [MCP 工具](mcp.md)                                                     |
-| `services`                                                                 | 编译与转换服务                               | [编译与转换服务](services.md)                                          |
-| `backend`                                                                  | 调用本机后台                                 | [本机后台](backend.md)                                                 |
-| `sync`、`upload`、`tts`、`asr`、`images`、`embeddings`、`video`、`publish` | 注册服务提供方                               | [服务提供方](providers/README.md)                                      |
+| 属性                                                                                | 用途                                         | 文档                                                                   |
+| ----------------------------------------------------------------------------------- | -------------------------------------------- | ---------------------------------------------------------------------- |
+| `pluginId`、`workspaceId`                                                           | 当前插件 ID 与工作区 ID（不要解析工作区 ID） |                                                                        |
+| `signal`                                                                            | 本次运行结束时中止                           | [取消与清理](#取消与清理)                                              |
+| `environment`                                                                       | 当前平台与指针类型                           | [多端适配](portability.md#读取运行环境)                                |
+| `register`                                                                          | 托管需要清理的资源                           | [取消与清理](#取消与清理)                                              |
+| `pages`、`navigation`                                                               | 注册页面与功能入口                           | [页面与入口](pages.md)                                                 |
+| `sidebar`                                                                           | 桌面侧边栏的分组、角标与子项                 | [页面与入口 · 侧边栏](pages.md#侧边栏)                                 |
+| `settings`                                                                          | 注册设置区域                                 | [设置与命令 · 设置](settings-and-commands.md#设置)                     |
+| `commands`                                                                          | 注册命令                                     | [设置与命令 · 命令](settings-and-commands.md#命令)                     |
+| `home`                                                                              | 注册首页面板                                 | [挂到 Tau 的界面里 · 首页面板](app-surfaces.md#首页面板)               |
+| `actions`                                                                           | 在卡片、文章、项目文档的菜单里加动作         | [挂到 Tau 的界面里 · 对象动作](app-surfaces.md#对象动作)               |
+| `views`                                                                             | 在卡片、文章、项目文档详情里放区块           | [挂到 Tau 的界面里 · 详情区块](app-surfaces.md#详情区块)               |
+| `notebooks`                                                                         | 在 Notebook 的生成菜单里加产物               | [挂到 Tau 的界面里 · Notebook 输出](app-surfaces.md#notebook-输出)     |
+| `notifications`                                                                     | 发送通知                                     | [通知、语音输入与朗读 · 通知](notifications-and-voice.md#通知)         |
+| `speech`                                                                            | 语音输入，拿到识别文字                       | [通知、语音输入与朗读 · 语音输入](notifications-and-voice.md#语音输入) |
+| `tts.open`                                                                          | 用用户选的语音服务朗读文字                   | [通知、语音输入与朗读 · 朗读](notifications-and-voice.md#朗读)         |
+| `storage`                                                                           | 插件私有存储                                 | [存储与网络](storage-and-network.md)                                   |
+| `fetch`                                                                             | 网络请求                                     | [存储与网络 · 网络请求](storage-and-network.md#网络请求)               |
+| `websocket`                                                                         | WebSocket 连接                               | [存储与网络 · WebSocket](storage-and-network.md#websocket)             |
+| `app`                                                                               | 选择与打开已有内容、导出与演示               | [引用用户的内容](references.md)                                        |
+| `permissions`                                                                       | 查询与申请权限                               | [权限](permissions.md)                                                 |
+| `data`、`events`                                                                    | 查询、修改用户数据，订阅变化                 | [读写用户数据](user-data.md)                                           |
+| `content`                                                                           | 读写正文                                     | [正文](document-body.md)                                               |
+| `entities`、`records`、`links`、`transaction`                                       | 插件自己的内容、记录、关联与原子提交         | [插件内容与记录](plugin-content.md)                                    |
+| `upload.save`                                                                       | 把文件存进用户的资源存储                     | [插件内容与记录 · 保存资源文件](plugin-content.md#保存资源文件)        |
+| `excerpts`、`materials`                                                             | 摘录与材料动作                               | [摘录](excerpts.md)                                                    |
+| `flashcards`                                                                        | 闪卡                                         | [闪卡](flashcards.md)                                                  |
+| `ai`                                                                                | 调用大模型                                   | [AI](ai.md)                                                            |
+| `mcp`、`chat`                                                                       | 给 AI 提供工具、自定义工具结果的展示         | [MCP 工具](mcp.md)                                                     |
+| `services`                                                                          | 编译与转换服务                               | [编译与转换服务](services.md)                                          |
+| `backend`                                                                           | 调用本机后台                                 | [本机后台](backend.md)                                                 |
+| `sync`、`upload`、`tts`、`asr`、`images`、`embeddings`、`video`、`audio`、`publish` | 注册服务提供方                               | [服务提供方](providers/README.md)                                      |
 
 ## ID 规则
 
