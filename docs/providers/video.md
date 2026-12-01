@@ -50,15 +50,42 @@ context.video.register({
 });
 ```
 
-| 方法                       | 说明                                                                                                                                                             |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `matches(url)`             | 同步判断链接是否属于你的来源，**不访问网络**                                                                                                                     |
-| `resolve(url, signal)`     | 返回 `{ title, cover?, variants, defaultVariant? }`。`variants` 是可选清晰度，至少一项，每项 `{ label, hint?, ref }`；`defaultVariant` 是默认项的下标，从 0 开始 |
-| `cacheKey(ref)`            | 返回稳定的缓存标识，应包含清晰度。已缓存的视频不会再调用 `getPlayback`                                                                                           |
-| `getPlayback(ref, signal)` | 每次下载前调用，返回当前可用的播放源，可以是会过期的地址                                                                                                         |
-| `getCaptions(ref, signal)` | 可选，返回 `{ language?, segments: [{ text, start, end }] }` 或 `null`，start/end 是相对于视频起点的毫秒时间戳                                                   |
+| 方法                       | 说明                                                                                                                                                                                                        |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `matches(url)`             | 同步判断链接是否属于你的来源，**不访问网络**                                                                                                                                                                |
+| `resolve(url, signal)`     | 返回 `{ title, cover?, variants, defaultVariant? }`。`variants` 是可选清晰度，至少一项，每项 `{ label, hint?, ref }`；`defaultVariant` 是默认项的下标，从 0 开始；可选的 `list` 见[合集与分 P](#合集与分-p) |
+| `cacheKey(ref)`            | 返回稳定的缓存标识，应包含清晰度。已缓存的视频不会再调用 `getPlayback`                                                                                                                                      |
+| `getPlayback(ref, signal)` | 每次下载前调用，返回当前可用的播放源，可以是会过期的地址                                                                                                                                                    |
+| `getCaptions(ref, signal)` | 可选，返回 `{ language?, segments: [{ text, start, end }] }` 或 `null`，start/end 是相对于视频起点的毫秒时间戳                                                                                              |
 
 链接属于其他已启用插件时，Tau 会提示用户改用对应的入口。
+
+## 合集与分 P
+
+链接属于一组视频（合集、多 P、播放列表）时，在 `resolve` 的返回值里加上 `list`，用户就可以在添加弹窗里点「选择多个」，勾选多集一次添加。每一集仍是一条独立的视频。
+
+```ts
+return {
+  title: info.title,
+  variants,
+  list: {
+    title: playlist.title,
+    label: "合集",
+    items: playlist.videos.map(video => ({
+      title: video.title,
+      cover: video.cover,
+      duration: video.seconds,
+      url: video.pageUrl,
+    })),
+    current: playlist.videos.findIndex(video => video.id === info.id),
+  },
+};
+```
+
+- `label` 是界面上对这组视频的叫法，如「合集」「分 P」「播放列表」。
+- `items` 每项的 `url` 会被逐个交给 `resolve`，取 `defaultVariant` 作为这一集的清晰度，所以要给能单独解析的链接。`duration` 是秒数，只用于列表显示。
+- 粘贴的链接正好是其中一集时给 `current`（下标），弹窗先显示这一集，用户点了才进入勾选。链接指向列表本身（如合集页）时省略 `current`，把第一集作为 `title`/`variants` 返回，弹窗直接进入勾选。
+- `list` 结构不合法时 Tau 只忽略列表，单个视频照常可以添加。列表最多显示 500 项。
 
 ## 平台字幕
 
