@@ -134,6 +134,7 @@ calendar.query 的 display 视图需要 start、end；stored 视图可以省略�
 | 实例 `occurrence` | taskId、seriesId、originalDate 和 state；originalDate 是原始日期 |
 | 日程 `kind` | event 为独立日程，todo-schedule 来自待办安排，virtual 是虚拟标记 |
 | 日程 `notesRef` | 备注正文的引用，没有备注时为 null |
+| 日程 `location?` | 地点或会议链接，未设置时省略 |
 | `writable`、`readonlyReason?` | 修改前检查可写性，再使用刚读到的 revision |
 
 正文待办被排除或提升为独立待办后，不再作为正文待办返回。修改正文待办会回到原文，不会另建独立任务。系统只读日程和虚拟标记不能按普通日程修改；关联待办的标题跟随待办，改标题应使用待办接口。
@@ -337,7 +338,7 @@ async function loadReviewStates(context: PluginContext, taskId: string) {
 
 ## 安排日程与编辑备注
 
-创建日程时可以同时写入提醒和备注：
+创建日程时可以同时写入地点、提醒和备注：
 
 ```ts
 import type { PluginContext } from "@tau/plugins";
@@ -345,17 +346,23 @@ import type { PluginContext } from "@tau/plugins";
 async function createReviewEvent(
   context: PluginContext, calendarId: string, requestId: string,
 ) {
+  if (context.data.calendar.supportsLocations !== true) {
+    throw new Error("请先升级 Tau，再创建带地点的日程");
+  }
   return context.data.calendar.create({
     title: "评审", calendarId, allDay: false,
     start: "2026-12-04T10:00:00+08:00",
     end: "2026-12-04T11:00:00+08:00",
+    location: "市图书馆三楼会议室",
     reminders: [{ offsetMs: 300000 }],
     notes: { markdown: "议题：评审准备\n\n- 进度\n- 风险" },
   }, { requestId });
 }
 ```
 
-calendar.update 可修改 title、start、end、allDay、calendarId、reminders。定时日程用带时区的 ISO 时间，精确到分钟；全天日程用 YYYY-MM-DD，end 不包含当天，例如当天全天的 end 是次日。
+calendar.update 可修改 title、start、end、allDay、calendarId、location、reminders。定时日程用带时区的 ISO 时间，精确到分钟；全天日程用 YYYY-MM-DD，end 不包含当天，例如当天全天的 end 是次日。
+
+`location` 接受自由文字或会议链接，最多 500 个 Unicode 字符。保存时去掉首尾空白，空字符串或 null 清除地点；更新时省略 location 会保留原值。地点通过 calendar.get 和 calendar.query 读回，修改地点也会改变 revision，后续写入使用新版本。
 
 独立定时日程可以在 create 或 update 时分别传入 `startTimeZone` 和 `endTimeZone`，例如 `America/New_York`。起止时间仍用带偏移的 ISO 时间指定实际时刻；时区名称随日程原样读回。新建时省略时区，默认使用设备时区；只指定开始时区，结束默认沿用它。只改标题、备注或提醒会保留原时区。历史日程可能没有时区字段，全天日程使用日期。依赖时区往返的插件写入前检查 `context.data.calendar.supportsTimeZones === true`，旧宿主需要升级。
 

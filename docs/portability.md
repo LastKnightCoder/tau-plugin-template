@@ -84,6 +84,7 @@ function supportsTaskSync(context: PluginContext) {
 ```
 
 - 桌面和手机使用相同参数与条件写入方式，见[待办与日程](task-data.md)。
+- 写入日程地点前检查 `context.data.calendar.supportsLocations === true`；不支持时提示升级，不能把被忽略的地点当成保存成功。
 - 正文勾选项可设置多个提醒。普通勾选项使用绝对时刻，重复勾选项和重复独立待办使用当日零点偏移。
 - 不支持独立重复日程、任意 RRULE、自定义 VTIMEZONE 规则或多设备执行互斥。需要这些数据的插件应明确提示无法表达的部分。
 - 只发布 SDK 不会升级 Tau，也不会自动开放插件中心的平台范围。
