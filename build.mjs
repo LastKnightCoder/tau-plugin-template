@@ -90,23 +90,9 @@ async function collectSkills(staging) {
   return { ids, files };
 }
 
-const shared = [
-  "@tau/plugins",
-  "@tau/plugins/whiteboard",
-  "@tau/plugins/sync",
-  "@tau/ui",
-  "react",
-  "react-dom",
-  "react-dom/client",
-  "react/jsx-runtime",
-  "react/jsx-dev-runtime",
-];
-if (portable)
-  shared.splice(
-    0,
-    shared.length,
-    ...(await import("@tau/plugins/portable")).PORTABLE_SHARED_MODULES
-  );
+const shared = portable
+  ? (await import("@tau/plugins/portable")).PORTABLE_SHARED_MODULES
+  : packageContract.PLUGIN_SHARED_MODULES;
 await mkdir("dist", { recursive: true });
 const staging = await mkdtemp(path.resolve("dist/.building-"));
 const buildId = randomUUID();
