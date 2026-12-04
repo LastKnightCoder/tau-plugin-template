@@ -73,6 +73,7 @@ export default definePlugin({
 | `open`        | 用户在 Tau 中打开这项内容时进入的插件页面：`page` 是页面的局部 ID，`params` 从内容算出页面参数 |
 | `mentionable` | 可选。为 `true` 时，用户可以在正文里用 @ 引用这类内容，默认不可以                              |
 | `indexes`     | 可选。可用于查询筛选与排序的 `meta` 字段及类型，见[按字段查询](#按字段查询)                    |
+| `storage`     | `meta` 中的引用、资源路径和数据版本，见[声明持久资料](#声明持久资料) |
 
 插件内容会出现在 Tau 的全局搜索、AI 检索、@ 面板、正文中的引用以及脉络与漫步里，并以你声明的 `label` 和 `icon` 显示：
 
@@ -199,6 +200,38 @@ await context.records.update(
 - 记录随资料库保存与同步。卸载插件时默认长期保留，用户勾选清除插件数据时才会删除当前资料库中该插件的记录。
 - 变化时发 `record.created`、`record.updated`、`record.deleted` 事件，事件带 `collection`，只发给本插件，见[订阅变化](user-data.md#订阅变化)。
 - 设置、进度这类按键存取的小块数据，用[私有存储](storage-and-network.md#私有存储)更简单。
+
+## 声明持久资料
+
+在 `registerKind` 和 `registerCollection` 的 `storage` 中声明 `meta` 或 `data` 的结构。没有引用或资源也显式写 `version: 1`；没有声明的旧资料会保留，不能直接按已准备的数据发布。
+
+```ts
+context.entities.registerKind({
+  kind: "note",
+  label: "笔记",
+  open: { page: "notes" },
+  storage: {
+    version: 1,
+    references: [{ path: ["source"], kind: "entity" }],
+    resources: [{ path: "audio.url", kind: "audio" }],
+    migrate(input) {
+      if (input.version !== 0) throw new Error("无法识别的旧资料版本");
+      const value = JSON.parse(input.raw);
+      if (!value || typeof value !== "object" || Array.isArray(value))
+        throw new Error("旧资料不是对象");
+      return { value };
+    },
+  },
+});
+```
+
+`references` 的路径相对于 `meta` 或 `data`，数组成员写 `*`。`entity` 表示完整的 `{ kind, id }`；固定类型可以写 `card`、`document`、`plugin-entity` 等，`record` 表示本插件记录 ID。只有声明的位置会转换为接收设备的地址，普通数字和其他 JSON 不会被猜成引用。`resources` 沿用[资源文件](#保存资源文件)的路径规则，同一个位置不能同时声明为引用和资源。声明随数据保存，插件停用后仍可按声明同步。
+
+已有但未声明的值以 `input.version === 0` 交给插件；已声明的版本或路径改变时提高 `version`，并让 `migrate` 处理所有支持的旧版本。`input.raw` 是旧 JSON 原文本，`input.key` 是实体原逻辑键；返回完整的 `{ value, key? }`，保留自己不认识的字段，不能用只供显示的归一化函数丢弃旧值。不能无损转换时抛错。宿主负责原行保全、整页事务提交与冲突检查，失败保留原值，修正插件后可重试；插件负责解释和迁移自己的业务数据。
+
+读写和原子提交会等待已登记资料的准备；不要在迁移回调中读写正在迁移的集合或实体。宿主返回的 `revision` 是不透明版本，传回原值即可，不能按时间戳推算。
+
+由宿主对象派生逻辑键时，不要拼接本机数字 ID。支持稳定身份的引用可从 `context.app.describe([ref])` 的成功结果取得 `identity`，用它作逻辑键；它不授予读取或执行权限。已删除或未授权的来源要按插件自身业务处理，不能猜一个新对象代替。
 
 ## 插件关联
 
