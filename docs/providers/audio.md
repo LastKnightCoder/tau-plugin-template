@@ -1,67 +1,49 @@
 # 音频来源
 
-音频提供方让用户从你接入的播客平台或音频网站添加音频。启用后，编辑器的「音频」菜单和白板工具栏、右键菜单的「音频」里会出现以你的提供方命名的入口。
+音频提供方通过自绘 `picker` 接入播客、音频网站或网盘。启用后，编辑器、白板、项目树和媒体库会列出以提供方命名的入口。
 
-插件只需要懂得音频来源本身：识别链接、查询标题和封面、给出能直接播放的音频地址。添加弹窗、播放器和续播都由 Tau 完成。
-
-先读[服务提供方](README.md)了解共同的写法。
-
-## 流程
-
-1. 用户在你的入口粘贴一个链接，比如一期播客的页面地址。
-2. Tau 调用 `matches(url)` 确认链接属于你的插件，再调用 `resolve(url)` 获取标题、封面和 `ref`。
-3. 用户确认后，Tau 把页面链接和 `ref` 保存到文档中。
-4. 每次显示这段音频时，Tau 调用 `getPlayback(ref)` 获取当前的播放地址，直接在线播放。
+先读[服务提供方](README.md)。选音组件的配置、取消、锁定和错误处理与[视频选片组件](video.md#选片组件)相同，使用 `AudioPickerProps`；白板只允许单选。
 
 ## 注册
 
 ```ts
 import type { AudioInstance } from "@tau/plugins";
+import { AudioPicker } from "./AudioPicker";
 
 context.audio.register({
   id: context.pluginId,
-  name: "我的播客",
-  create: (): AudioInstance => ({
-    matches: url => /^https:\/\/podcast\.example\.com\/episode\//.test(url),
-    async resolve(url, signal) {
-      const episode = await fetchEpisode(context, url, signal);
-      return {
-        title: episode.title,
-        cover: episode.cover,
-        author: episode.showName,
-        ref: { episodeId: episode.id },
-      };
-    },
+  name: "我的音频来源",
+  picker: AudioPicker,
+  create: (config): AudioInstance => ({
     async getPlayback(ref, signal) {
-      const episode = await fetchEpisodeById(
-        context,
-        String(ref.episodeId),
-        signal,
-      );
-      return { url: episode.audioUrl };
+      const audio = await fetchAudio(context, config, String(ref.audioId), signal);
+      return {
+        url: audio.url,
+        headers: audio.headers,
+        mimeType: audio.mimeType,
+        expiresAt: audio.expiresAt,
+      };
     },
   }),
 });
 ```
 
-| 方法                       | 说明                                                                      |
-| -------------------------- | ------------------------------------------------------------------------- |
-| `matches(url)`             | 同步判断链接是否属于你的来源，**不访问网络**                              |
-| `resolve(url, signal)`     | 返回 `{ title, cover?, author?, ref }`，`author` 显示在添加预览的标题下方 |
-| `getPlayback(ref, signal)` | 每次播放前调用，返回 `{ url }`，可以是会过期的地址                        |
+`getPlayback` 是唯一必需的实例方法；`matches` 与 `resolveUrl` 可选，仅用于无界面链接解析。`create(config)` 同步创建实例，不发起网络请求。提供方可以声明可选 `icon` 和 `pickerSize: "md" | "lg"`。
 
-链接属于其他已启用插件时，Tau 会提示用户改用对应的入口。
+## 选择结果
 
-## ref：可以长期保存的音频引用
+调用 `await onConfirm({ items, groupTitle? })`，每项为 `{ title, cover?, author?, url?, ref }`。`url` 是原页面链接，可省略；`ref` 必须是可长期保存的 JSON，不放临时直链、Cookie 或 Token，不使用宿主占用的 `type`、`title`、`cover` 键。
 
-`ref` 会原样写进文档，以后只能靠它找回音频：
+写入失败时 Promise 拒绝，组件应保留当前选择并允许重试。多选结果最多 500 项；项目树在多项带 `groupTitle` 时建立同名父文档。
 
-- `ref` 必须是可以长期保存的 JSON，例如单集 ID。
-- 不要放会过期的地址、Cookie 或 Token。
-- 不要使用 `type`、`title`、`cover` 这三个键，它们由 Tau 占用。
+## 播放与缓存
 
-## 播放地址
+`getPlayback` 返回 `{ url, headers?, mimeType?, expiresAt? }`。地址必须是 HTTP(S)；`expiresAt` 是 Unix 毫秒时间戳。
 
-`getPlayback` 返回的 `url` 必须是 `http` 或 `https` 地址，播放器直接打开它，不附加请求头。需要 Referer、Cookie 才能访问的音频暂时无法接入。
+无请求头和过期时间时直接在线播放；带请求头或过期时间时经本机 Range 代理播放，临近过期或收到 401/403 时静默刷新。代理与音频笔记缓存下载都逐跳校验公网地址、拒绝 HTTPS 降级，仅向原播放源同源地址注入请求头。会话在元素卸载、窗口销毁或提供方停用时释放。
 
-用户开启「自动缓存远程音频」时，Tau 会在播放的同时把音频缓存到本机。
+插件音频不会按临时地址自动缓存。音频笔记需要转录或绘制波形时，由 Tau 按提供方与稳定引用缓存到本机；已有缓存可直接播放。请求头不会写入文档或缓存索引。
+
+## 配置
+
+每个插件一份音频配置。设置分区声明 `target: "audio"`；表单由宿主保存，组件设置接收 `audioConfig.value` 与 `audioConfig.save(next)`。选音器也可通过 `saveConfig(next)` 原地完成登录并保存，下一次 `create(config)` 读取更新后的配置。

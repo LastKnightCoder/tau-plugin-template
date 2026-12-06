@@ -2,90 +2,62 @@
 
 视频提供方让用户从你接入的视频网站或自建服务（如 NAS）添加视频。启用后，编辑器、白板、项目视频笔记和学习资料的「添加视频」中会出现以你的提供方命名的入口。
 
-插件只需要懂得视频来源本身：识别链接、查询标题和清晰度、给出真实的视频流地址。选择弹窗、下载进度、音视频合并、缓存和播放都由 Tau 完成，插件不传输视频数据。
+插件自行提供选片界面，负责查询标题、浏览目录、选择清晰度或勾选合集。Tau 提供弹窗外框，接收选择结果后插入文档或保存笔记；下载、音视频合并、缓存和播放仍由 Tau 完成。
 
 先读[服务提供方](README.md)了解共同的写法。
 
 ## 流程
 
-1. 用户在你的入口粘贴一个链接。
-2. Tau 调用 `matches(url)` 确认链接属于你的插件，再调用 `resolve(url)` 获取标题和可选清晰度。
-3. 用户选择清晰度，Tau 把这个清晰度的 `ref` 保存到文档中。
-4. 需要下载时，Tau 调用 `getPlayback(ref)` 获取当前可用的流地址，下载并缓存。之后离线也能播放。
-5. 用户打开一条还没有字幕和转录的视频笔记时，Tau 调用可选的 `getCaptions(ref, signal)`，拿到字幕就直接显示在笔记里。
+1. 用户从你的来源入口打开 `picker`。
+2. 你的组件完成链接解析、搜索、目录浏览或多选。
+3. 调用 `await onConfirm({ items, groupTitle? })`，每项包含 `{ title, cover?, url?, ref }`。
+4. Tau 写入成功后结束选择；写入失败时 Promise 拒绝，你的组件保留选择并显示错误，允许用户重试。
+5. 播放或下载时，Tau 调用 `getPlayback(ref, signal)`；可选的 `getCaptions` 提供平台字幕。
 
 ## 注册
 
 ```ts
 import type { VideoInstance } from "@tau/plugins";
+import { VideoPicker } from "./VideoPicker";
 
 context.video.register({
   id: context.pluginId,
-  name: "我的视频站",
+  name: "我的视频来源",
+  picker: VideoPicker,
+  pickerSize: "lg",
   create: (config): VideoInstance => ({
-    matches: url => /^https:\/\/video\.example\.com\/v\//.test(url),
-    async resolve(url, signal) {
-      const info = await fetchVideoInfo(context, url, signal);
-      return {
-        title: info.title,
-        cover: info.cover,
-        variants: info.qualities.map(quality => ({
-          label: quality.label,
-          ref: { videoId: info.id, quality: quality.id },
-        })),
-      };
-    },
     cacheKey: ref => `${ref.videoId}:${ref.quality}`,
     async getPlayback(ref, signal) {
-      const stream = await fetchStreamUrl(context, ref, signal);
-      return {
-        kind: "file",
-        stream: {
-          url: stream.url,
-          headers: { Referer: "https://video.example.com" },
-        },
-      };
+      const stream = await fetchStreamUrl(context, config, ref, signal);
+      return { kind: "file", stream: { url: stream.url, headers: stream.headers } };
     },
   }),
 });
 ```
 
-| 方法                       | 说明                                                                                                                                                                                                        |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `matches(url)`             | 同步判断链接是否属于你的来源，**不访问网络**                                                                                                                                                                |
-| `resolve(url, signal)`     | 返回 `{ title, cover?, variants, defaultVariant? }`。`variants` 是可选清晰度，至少一项，每项 `{ label, hint?, ref }`；`defaultVariant` 是默认项的下标，从 0 开始；可选的 `list` 见[合集与分 P](#合集与分-p) |
-| `cacheKey(ref)`            | 返回稳定的缓存标识，应包含清晰度。已缓存的视频不会再调用 `getPlayback`                                                                                                                                      |
-| `getPlayback(ref, signal)` | 每次下载前调用，返回当前可用的播放源，可以是会过期的地址                                                                                                                                                    |
-| `getCaptions(ref, signal)` | 可选，返回 `{ language?, segments: [{ text, start, end }] }` 或 `null`，start/end 是相对于视频起点的毫秒时间戳                                                                                              |
+`picker` 是 `ComponentType<VideoPickerProps>`。可选的 `icon` 用于来源菜单，`pickerSize` 为 `"md"` 或 `"lg"`，默认 `"md"`。`create(config)` 同步创建播放实例，不发起网络请求。
 
-链接属于其他已启用插件时，Tau 会提示用户改用对应的入口。
+| 方法                       | 说明                                                            |
+| -------------------------- | --------------------------------------------------------------- |
+| `cacheKey(ref)`            | 必需，稳定缓存身份，应包含清晰度；命中缓存时不再取播放源        |
+| `getPlayback(ref, signal)` | 必需，返回当前可用的播放源                                      |
+| `getCaptions(ref, signal)` | 可选，返回字幕或 `null`                                         |
+| `matches(url)`             | 可选，仅为浏览器交接等无界面场景同步识别链接，不访问网络        |
+| `resolveUrl(url, signal)`  | 可选，为无界面场景返回一个默认选项，结构与 `items` 中的单项相同 |
 
-## 合集与分 P
+## 选片组件
 
-链接属于一组视频（合集、多 P、播放列表）时，在 `resolve` 的返回值里加上 `list`，用户就可以在添加弹窗里点「选择多个」，勾选多集一次添加。每一集仍是一条独立的视频。
+组件接收 `context`、当前 `config` 和可选的 `saveConfig(next)`。账号、代理或原地登录结果通过 `saveConfig` 保存，不放进媒体引用；`openSettings()` 打开本插件设置。
 
-```ts
-return {
-  title: info.title,
-  variants,
-  list: {
-    title: playlist.title,
-    label: "合集",
-    items: playlist.videos.map(video => ({
-      title: video.title,
-      cover: video.cover,
-      duration: video.seconds,
-      url: video.pageUrl,
-    })),
-    current: playlist.videos.findIndex(video => video.id === info.id),
-  },
-};
-```
+- `multiple` 决定是否允许多选；为 `false` 时只提交一项。
+- `initialUrl` 是入口预填的页面链接，可能为空；`embedded` 表示已嵌在其他弹窗中，可据此隐藏自己的取消按钮。
+- `onConfirm` 的 `items` 至少一项，最多 500 项。`url` 是原页面地址，可以省略；仅凭 `ref` 也能播放和续播。
+- 多项提交可附带 `groupTitle`，项目树据此建立同名父文档。
+- 宿主负责提交期间的互斥与关闭锁。解析或登录等插件自己的工作使用 `setLocked(true)`，并在结束时解锁；卸载时中止请求。
+- 失败时保留当前选择并显示可读错误。异步代码捕获 `onConfirm` 的拒绝，不要把失败当作已添加。
+- 来源切换或取消会卸载组件。不要在取消后的迟到请求中再次提交。
 
-- `label` 是界面上对这组视频的叫法，如「合集」「分 P」「播放列表」。
-- `items` 每项的 `url` 会被逐个交给 `resolve`，取 `defaultVariant` 作为这一集的清晰度，所以要给能单独解析的链接。`duration` 是秒数，只用于列表显示。
-- 粘贴的链接正好是其中一集时给 `current`（下标），弹窗先显示这一集，用户点了才进入勾选。链接指向列表本身（如合集页）时省略 `current`，把第一集作为 `title`/`variants` 返回，弹窗直接进入勾选。
-- `list` 结构不合法时 Tau 只忽略列表，单个视频照常可以添加。列表最多显示 500 项。
+合集、多 P、搜索结果和文件夹列表都由组件自行组织，不再向宿主交付清晰度或列表模型。使用 `@tau/ui` 的 `Select` 等组件，与宿主交互保持一致。
 
 ## 平台字幕
 
@@ -117,15 +89,17 @@ async getCaptions(ref, signal) {
 
 ## 播放源
 
-`getPlayback` 返回三种之一：
+`getPlayback` 返回以下播放源之一：
 
 | `kind`    | 结构                                          | 说明                                       |
 | --------- | --------------------------------------------- | ------------------------------------------ |
 | `file`    | `{ stream }`                                  | 音视频合一的单个文件                       |
 | `split`   | `{ video, audio }`                            | 音视频分离的两路流，Tau 分别下载后无损合并 |
 | `extract` | `{ url, videoFormat?, audioFormat?, proxy? }` | 交给 Tau 内置的视频解析器下载，见下文      |
+| `stream`  | `{ stream, mimeType?, expiresAt? }`           | 公网 HTTP(S) 渐进流，经本机 Range 代理播放 |
+| `hls`     | `{ stream, mimeType?, expiresAt? }`           | 公网 HLS 清单与分片，经本机代理播放        |
 
-`stream` 是 `{ url, headers? }`。需要 Referer、Cookie 等请求头时放在 `headers` 里，Tau 只在下载时使用，不会写入文档或缓存索引。
+`stream` 是 `{ url, headers? }`。需要 Referer、Cookie 等请求头时放在 `headers` 里，Tau 在下载或流式代理时使用，不会写入文档或缓存索引。流式请求逐跳校验公网地址、拒绝 HTTPS 降级，只向原播放源同源地址注入请求头。`expiresAt` 为 Unix 毫秒时间戳；临近过期或上游返回 401/403 时，Tau 静默重调 `getPlayback`，组件无需处理续签。
 
 ## 使用内置的视频解析器
 
@@ -145,11 +119,12 @@ const probe = await context.services.videoExtractor.probe(url, { signal });
 context.video.register({
   id: context.pluginId,
   name: "我的视频站",
+  picker: VideoPicker,
   create: (config): VideoInstance => {
     const proxy = readProxy(config); // 配置表单里的代理地址，没填时为 undefined
     const pageUrl = (ref: VideoRef) => `https://video.example.com/v/${String(ref.videoId)}`;
     return {
-      // matches、resolve、cacheKey 同上
+      cacheKey: ref => `${ref.videoId}:${ref.quality}`,
       async getPlayback(ref) {
         return { kind: "extract", url: pageUrl(ref), videoFormat: String(ref.quality), proxy };
       },
@@ -186,12 +161,12 @@ context.settings.register({
 });
 ```
 
-每个插件一份配置。多个视频来源可以同时启用，Tau 按链接分别交给对应的插件。扫码登录等特殊交互改用组件，组件收到 `videoConfig`：`value` 和 `save(value)`。保存后，下一次 `create` 就会读到新的值。
+每个插件一份配置。多个视频来源可以同时启用，Tau 按用户选择的来源挂载对应组件。扫码登录等特殊交互改用组件，组件收到 `videoConfig`：`value` 和 `save(value)`。保存后，下一次 `create` 就会读到新的值。
 
 ## 插件不可用时
 
 - 插件未启用时，已保存的视频显示需要启用插件的提示，数据保留。
-- 视频来源只在桌面可用（见[多端适配](../portability.md)）。手机和发布的站点上，这些视频只显示说明，不能播放。
+- 视频来源只在桌面可用（见[多端适配](/plugins/tau-plugin-template/docs/portability.md)）。手机和发布的站点上，这些视频只显示说明，不能播放。
 
 ## 测试清单
 
