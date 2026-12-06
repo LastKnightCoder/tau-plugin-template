@@ -12,8 +12,8 @@ importers:
         specifier: 5.90.16
         version: 5.90.16(react@19.2.0)
       '@tau/plugins':
-        specifier: npm:@xiongtao.xt/tau-plugins@0.72.0
-        version: '@xiongtao.xt/tau-plugins@0.72.0(@aws-sdk/credential-provider-node@3.972.99)(@smithy/signature-v4@5.7.5)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(slate-dom@0.147.0(slate@0.126.2))(ws@8.23.1)'
+        specifier: npm:@xiongtao.xt/tau-plugins@0.74.0
+        version: '@xiongtao.xt/tau-plugins@0.74.0(@aws-sdk/credential-provider-node@3.972.99)(@smithy/signature-v4@5.7.5)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(slate-dom@0.147.0(slate@0.126.2))(ws@8.23.1)'
       '@tau/ui':
         specifier: npm:@xiongtao.xt/tau-ui@0.9.0
         version: '@xiongtao.xt/tau-ui@0.9.0(react-dom@19.2.0(react@19.2.0))(react@19.2.0)'
@@ -423,8 +423,8 @@ packages:
   '@types/retry@0.12.0':
     resolution: {integrity: sha512-wWKOClTTiizcZhXnPY4wikVAwmdYHp8q6DmC+EJUzAMsycb7HB32Kh9RN4+0gExjmPmZSAQjgURXIGATPegAvA==}
 
-  '@xiongtao.xt/tau-plugins@0.72.0':
-    resolution: {integrity: sha512-2pqugQWM/iQmAfhen7h9wZeGrtiKkrs3MuYzTp9BkBGhfRutJ3Giap84MJiYGjg6f7Bh1G77GQwxXv54dpSQtA==}
+  '@xiongtao.xt/tau-plugins@0.74.0':
+    resolution: {integrity: sha512-sj6GVG0gfm+QkdprSPEXGZNOInJFXjMSUyZCNFwofjFhwkk0bS1ig4Me+O0jFWRoLTGSNwtNISrJihDUcQdKaA==}
     peerDependencies:
       react: 19.2.0
       react-dom: 19.2.0
@@ -1322,7 +1322,7 @@ snapshots:
 
   '@types/retry@0.12.0': {}
 
-  '@xiongtao.xt/tau-plugins@0.72.0(@aws-sdk/credential-provider-node@3.972.99)(@smithy/signature-v4@5.7.5)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(slate-dom@0.147.0(slate@0.126.2))(ws@8.23.1)':
+  '@xiongtao.xt/tau-plugins@0.74.0(@aws-sdk/credential-provider-node@3.972.99)(@smithy/signature-v4@5.7.5)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(slate-dom@0.147.0(slate@0.126.2))(ws@8.23.1)':
     dependencies:
       '@earendil-works/pi-coding-agent': 1.5.2(@aws-sdk/credential-provider-node@3.972.99)(@smithy/signature-v4@5.7.5)(ws@8.23.1)
       '@types/react': 19.2.0
