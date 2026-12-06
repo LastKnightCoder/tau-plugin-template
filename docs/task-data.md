@@ -38,6 +38,7 @@ async function loadTargets(context: PluginContext) {
 | `writable`、`readonlyReason?` | 能否向其中写入待办或日程；不能写时给出原因 |
 | `editable?`、`editReadonlyReason?` | 能否修改目录本身；未提供时不能据 writable 推断 |
 | `color` | 颜色；待办项目没有颜色时为 null |
+| 待办项目 `kind?` | `inbox` 为收件箱、`user` 为用户项目、`system` 为其他系统目录；旧宿主可能省略 |
 | 日历 `visible` | 是否在日历中显示 |
 
 选择内容写入位置时检查 writable，修改目录名称等信息时检查 editable。日历 visible 只表示是否显示。系统目录不可修改；归档用户目录可以改名，但仍不能向其中写入内容。
@@ -121,7 +122,7 @@ async function loadReviews(context: PluginContext, listId: string) {
 
 普通待办按截止日期筛选；实例按安排后的日期进入窗口，改期不改变原始身份。列表分页用于浏览；需要离线续读或发现删除时用[按游标读取变化](#按游标读取变化)。
 
-calendar.query 的 display 视图需要 start、end；stored 视图可以省略日期窗口，只列实际保存的日程，可用 calendarIds 筛选。每页最多 100 项；日期窗口可以用 YYYY-MM-DD 或带时区的 ISO 时间。
+calendar.query 的 display 视图需要 start、end，会展开窗口内的重复日程实例（带 `series`）；stored 视图可以省略日期窗口，只列实际保存的日程（含重复主日程与已拆出的独立例外日程），可用 calendarIds 筛选。每页最多 100 项；日期窗口可以用 YYYY-MM-DD 或带时区的 ISO 时间。
 
 | 对象字段 | 含义 |
 | --- | --- |
@@ -135,13 +136,14 @@ calendar.query 的 display 视图需要 start、end；stored 视图可以省略�
 | 日程 `kind` | event 为独立日程，todo-schedule 来自待办安排，virtual 是虚拟标记 |
 | 日程 `notesRef` | 备注正文的引用，没有备注时为 null |
 | 日程 `location?` | 地点或会议链接，未设置时省略 |
+| 日程 `recurrence?`、`recurrenceExceptions?`、`series?` | 独立日程的结构化重复规则、主日程的例外清单（`deleted` / `override`）以及实例或已拆出例外日程的所属序列信息 |
 | `writable`、`readonlyReason?` | 修改前检查可写性，再使用刚读到的 revision |
 
 正文待办被排除或提升为独立待办后，不再作为正文待办返回。修改正文待办会回到原文，不会另建独立任务。系统只读日程和虚拟标记不能按普通日程修改；关联待办的标题跟随待办，改标题应使用待办接口。
 
 ## 创建带提醒的待办
 
-把用户选中的待办项目 id 传入，为「评审准备」设置截止时刻和提前五分钟提醒：
+把用户选中的待办项目 id 传入，为「评审准备」设置截止时刻和提前五分钟提醒；如果省略 `listId`（且未传 `parentId`），独立待办会默认落入收件箱（`kind === "inbox"`）：
 
 ```ts
 import type { PluginContext } from "@tau/plugins";
@@ -360,7 +362,7 @@ async function createReviewEvent(
 }
 ```
 
-calendar.update 可修改 title、start、end、allDay、calendarId、location、reminders。定时日程用带时区的 ISO 时间，精确到分钟；全天日程用 YYYY-MM-DD，end 不包含当天，例如当天全天的 end 是次日。
+calendar.update 可修改 title、start、end、allDay、calendarId、location、reminders 和 recurrence。定时日程用带时区的 ISO 时间，精确到分钟；全天日程用 YYYY-MM-DD，end 不包含当天，例如当天全天的 end 是次日。
 
 `location` 接受自由文字或会议链接，最多 500 个 Unicode 字符。保存时去掉首尾空白，空字符串或 null 清除地点；更新时省略 location 会保留原值。地点通过 calendar.get 和 calendar.query 读回，修改地点也会改变 revision，后续写入使用新版本。
 
@@ -387,6 +389,57 @@ async function addReviewAgenda(context: PluginContext, eventId: string) {
 ```
 
 备注使用 calendar:read / calendar:write，不借用卡片权限。备注编辑与日程属性更新是分别提交的条件操作；编辑后重新读取日程再使用它的 revision。正文输入和编辑方式见[正文](document-body.md)。
+
+### 重复日程与作用域修改
+
+独立日程支持结构化重复规则。写入重复规则、按展开实例 ID 读取或传入 `scope` 前，先检查 `context.data.calendar.supportsRecurrence === true`；旧宿主会直接拒绝这些调用，不能降级忽略：
+
+```ts
+import type { PluginContext } from "@tau/plugins";
+
+async function createWeeklySync(
+  context: PluginContext, calendarId: string, requestId: string,
+) {
+  if (context.data.calendar.supportsRecurrence !== true) {
+    throw new Error("请先升级 Tau，再使用重复日程接口");
+  }
+  return context.data.calendar.create({
+    title: "周会", calendarId, allDay: false,
+    start: "2026-12-01T10:00:00+08:00",
+    end: "2026-12-01T11:00:00+08:00",
+    startTimeZone: "Asia/Shanghai",
+    endTimeZone: "Asia/Shanghai",
+    recurrence: { type: "weekly", interval: 1, weekdays: [2] },
+  }, { requestId });
+}
+```
+
+| 规则字段 | 含义 |
+| --- | --- |
+| `type` | `daily`、`weekly`、`monthly` 或 `yearly` |
+| `interval` | 必填，1 至 1000 的整数 |
+| `weekdays` | 按周重复的星期集合（0 为周日，6 为周六）；读回时去重排序 |
+| `monthDay` | 按月指定日（1 至 31），不能与 `monthNth` 同时指定 |
+| `monthNth`、`monthWeekday` | 按月第 N 个星期几（`monthNth` 取 1 至 4 或 -1 表示最后一个），须成对指定 |
+| `yearMonth`、`yearDay` | 按年重复的月份（1 至 12）与日（1 至 31） |
+| `endDate`、`maxOccurrences` | 结束日期（YYYY-MM-DD）或最大次数，省略或 `null` 表示不限制 |
+
+关联待办的日程不能设置独立重复规则。`calendar.query({ view: "display", start, end })` 会展开窗口内的每次实例，实例带有 `series: { masterId, originalDate, detached: false }` 且 ID 与主日程不同（仍应视为不透明字符串保存和传回）；`stored` 视图与 `changes.query` 只返回实际保存的主日程（含 `recurrenceExceptions`）和已拆出的独立例外日程（`series.detached === true`）。
+
+为防止误改或误删整条重复序列，对重复日程调用 `calendar.update` 或 `calendar.delete` 时**必须显式传入 `options.scope`**：
+
+- 传主日程 ID：只允许 `scope: "all"`；省略 `scope` 或传 `"this"` / `"following"` 会被拒绝。把整条重复日程转为普通单次日程时，传 `patch: { recurrence: null }` 与 `scope: "all"`。
+- 传展开实例 ID：可传 `scope: "this"`（拆出独立例外日程或仅删除此例）、`"following"`（从该例起拆分或截断后续序列）或 `"all"`（修改或删除整条序列）；省略 `scope` 会被拒绝。
+- 普通非重复日程或已拆出的独立例外日程（`series.detached === true`）：不能传 `scope`；独立例外日程也不能再设置非空 `recurrence`。
+- `calendar.ensureNotes` 仅作用于主日程或已拆出的独立例外日程，不能直接传展开实例 ID；若需仅给某一次添加独立备注，先用 `scope: "this"` 将该例拆出为独立例外日程，再对其调用 `ensureNotes`。
+
+```ts
+await context.data.calendar.update(
+  occurrence.id,
+  { title: "周会（临时改期）", start: "2026-12-08T14:00:00+08:00", end: "2026-12-08T15:00:00+08:00" },
+  { expectedRevision: occurrence.revision, scope: "this" },
+);
+```
 
 ## 按游标读取变化
 
