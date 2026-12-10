@@ -2,37 +2,22 @@
   "id": "example.external-counter",
   "name": "计数器示例",
   "description": "在功能入口中记录并保存计数。",
-  "categories": [
-    "page"
-  ],
-  "keywords": [
-    "计数",
-    "打卡"
-  ],
-  "locales": [
-    "zh-CN",
-    "zh-TW",
-    "en-US"
-  ],
+  "categories": ["page"],
+  "keywords": ["计数", "打卡"],
+  "locales": ["zh-CN", "zh-TW", "en-US"],
   "i18n": {
     "zh-TW": {
       "name": "計數器範例",
       "description": "在功能入口中記錄並儲存計數。",
-      "keywords": [
-        "計數",
-        "打卡"
-      ]
+      "keywords": ["計數", "打卡"]
     },
     "en-US": {
       "name": "Counter Example",
       "description": "Track and save a counter from a dedicated feature entry.",
-      "keywords": [
-        "counter",
-        "check-in"
-      ]
+      "keywords": ["counter", "check-in"]
     }
   },
-  "version": "1.2.7",
+  "version": "1.2.8",
   "targets": {
     "desktop": {
       "minAppVersion": "0.70.0"

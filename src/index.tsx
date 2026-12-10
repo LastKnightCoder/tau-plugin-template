@@ -1,5 +1,6 @@
+import { observePluginStorage } from "@tau/plugins/storage-observer";
 /* eslint-disable react-refresh/only-export-components -- 插件入口默认导出插件定义。 */
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   QueryClient,
   QueryClientProvider,
@@ -23,7 +24,7 @@ declare const __PLUGIN_META__: { id: string; name: string; version: string };
 function Counter({ context }: PluginSettingsProps) {
   const { t } = useI18n(messages);
   const client = useQueryClient();
-  const key = [context.pluginId, "count"];
+  const key = useMemo(() => [context.pluginId, "count"], [context.pluginId]);
   const query = useQuery({
     queryKey: key,
     queryFn: async () => {
@@ -32,6 +33,14 @@ function Counter({ context }: PluginSettingsProps) {
       return value ?? 0;
     },
   });
+  useEffect(() => {
+    const observer = observePluginStorage(context, ["count"], () =>
+      client.invalidateQueries({ queryKey: key })
+    );
+    return () => {
+      void observer.dispose();
+    };
+  }, [context, client, key]);
   const save = useMutation({
     mutationFn: async () => {
       const next = (query.data ?? 0) + 1;
