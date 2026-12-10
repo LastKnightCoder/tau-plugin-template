@@ -238,7 +238,7 @@ function watchReviewLists(context: PluginContext, refresh: (id: string) => void)
 | `workspace.reset`                              | 资料库被整个替换（例如从云端恢复），应全部重新读取                           |
 
 - 事件在提交后送出，回滚的修改不送出。通知只说明哪一项变了，不携带完整数据或旧值，需要时用 `context.data` 重新读取；读取时可能已有更新、恢复或权限变化。
-- `origin` 表示变化的来源：`{ kind: "plugin", pluginId }` 表示由插件写入，可以用它忽略自己写入引起的事件；其他情况是 `{ kind: "app" }`。待办、日程及两类目录事件不提供精确写入方，总是 `app`，应比较已处理状态避免循环。
+- `origin` 表示变化的来源：`{ kind: "plugin", pluginId }` 表示由插件写入，可以用它忽略自己写入引起的事件；远端数据同步到本机时是 `{ kind: "sync" }`，普通本机写入是 `{ kind: "app" }`。待办、日程及两类目录仅区分 `app` / `sync`。界面或本机索引仍可正常刷新；自动化、通知、AI 加工及外部 Webhook 可以在 `event.origin.kind === "sync"` 时跳过，避免每台设备重复执行。
 - 通知可能延迟、合并或重复；批量变化仍保留各个对象身份，不是逐次操作审计。workspace.reset 是资料库级例外，不携带对象 ID；它也用于提示事件历史已经不足。
 - 事件不承担离线历史。需要可靠同步时，启动、恢复前台和收到通知后使用[按游标读取变化](task-data.md#按游标读取变化)补读；这是数据查询接口，订阅仍只使用 context.events.on。
 - 接收事件需要对应的读取权限（`entity.*`、`record.*` 与 `workspace.reset` 除外）。还没获得授权时事件不会送达，也不会因此弹窗。
