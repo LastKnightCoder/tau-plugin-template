@@ -132,12 +132,50 @@ manifest 的 `categories` 里加上 `"editor"`，插件中心会把它归到「�
 | `render`        | 渲染组件，见下文                                                                                             |
 | `dataVersion`   | 节点数据结构的版本，正整数，从 `1` 开始，见[块的数据版本与协作](editor-collaboration.md)                     |
 | `isVoid`        | 可选。为 `true` 时节点没有可编辑的文字，内容完全由组件渲染（如图表、演示）                                   |
-| `drag`          | 可选。为 `true` 时显示拖动手柄，用户可以拖动这个块。不声明就不能拖动                                         |
+| `drag`          | 可选。为 `true` 时显示拖动手柄，用户可以拖动这个块；也可传对象配置 `preview(element, editor)` 自定义拖拽跟随卡的摘要数据，见[拖拽跟随预览](#拖拽跟随预览)。不声明就不能拖动 |
 | `isEmpty`       | 可选。判断节点是否为空。内容保存在自定义字段（如源码）里时，用它告诉 Tau 什么情况下算空块                    |
 | `frame`         | 可选。点选、右键菜单、删除这些块的公共交互，见[块的外框](editor-interactions.md#块的外框)                    |
 | `behaviors`     | 可选。光标在节点内时，接管回车、退格、输入等行为，见[行为](editor-interactions.md#行为)                      |
 | `resources`     | 可选。节点里哪些字段是图片、视频、音频或文件，见[声明资源字段](editor-source-media.md#声明资源字段)          |
 | `collaboration` | 可选。需要多人同时编辑的文字字段，见[声明数据版本与文本字段](editor-collaboration.md#声明数据版本与文本字段) |
+
+### 拖拽跟随预览
+
+只写 `drag: true` 时，拖拽块不需要额外写任何预览代码：Tau 会依次按节点正文、渲染内容和块面板名称自动生成实体跟随卡，外壳尺寸与深浅主题由宿主统一管理。
+
+如果块的数据存放在自定义字段里（如源码、计数器数值、封面图），可以把 `drag` 写成对象并提供可选的 `preview(element, editor)`，返回一份纯数据摘要（`EditorDragPreviewData`）：
+
+```tsx
+import { defineEditorElement, type EditorDragPreviewData } from "@tau/plugins";
+
+defineEditorElement<CounterElement>({
+  type: "yourname.counter",
+  dataVersion: 1,
+  kind: "block",
+  isVoid: true,
+  drag: {
+    self: true,
+    children: false,
+    preview: (element): EditorDragPreviewData => ({
+      label: "计数器",
+      text: `当前计数：${element.count}`,
+      icon: "block",
+    }),
+  },
+  render: renderCounter,
+});
+```
+
+| 字段        | 说明                                                                                                          |
+| ----------- | ------------------------------------------------------------------------------------------------------------- |
+| `label`     | 可选。类型或结构短标（如 `"计数器"`、`"TypeScript · 7 行"`）                                                  |
+| `text`      | 可选。主摘要文字，宿主会自动按最多两行截断                                                                    |
+| `variant`   | 可选。局部排版提示：`"text"`（默认）、`"heading"`、`"code"` 或 `"callout"`                                    |
+| `thumbnail` | 可选。缩略图地址；加载失败或不可用时自动退回中性图标                                                          |
+| `meta`      | 可选。副说明（如尺寸、域名）                                                                                  |
+| `icon`      | 可选。宿主内置图标标识：`"text"`、`"heading"`、`"code"`、`"image"`、`"video"`、`"audio"`、`"table"`、`"callout"`、`"quote"`、`"checklist"`、`"math"`、`"diagram"`、`"link"`、`"divider"`、`"block"` |
+
+`drag.preview` 需要 **Tau 桌面端 0.76.0 或更新版本**；依赖该能力发布插件时，将 `manifest.json` 的 `targets.desktop.minAppVersion` 设为 `"0.76.0"` 或更新版本。旧版桌面端会忽略 `preview` 字段并保持原有拖拽行为。
 
 ### 渲染组件
 

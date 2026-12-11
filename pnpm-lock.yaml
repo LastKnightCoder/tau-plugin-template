@@ -427,8 +427,7 @@ packages:
     resolution: {integrity: sha512-ko/gIFJRv177XgZsZcBwnqJN5x/Gien8qNOn0D5bQU/zAzVf9Zt3BlcUiLqhV9y4ARk0GbT3tnUiPNgnTXzc/Q==}
 
   '@xiongtao.xt/tau-plugins@0.77.0':
-    resolution: {integrity: sha512-bvJy0v1AnsHDgEJB+8m3uRBvPfpeWp5S7jpKh9aMvZVXxsskjGilaZh3ekpwmAyWYBZk/FxfecHDvQjiaEC4+g==}
-    version: 0.77.0
+    resolution: {integrity: sha512-pcNwwPav4h1pfSOgmp2cg5mGqtytQ4SArcCRyQyJ5vRWx3Zv14ZkJFSCmf7hEhI4P27RvgBlcqnr/zBTMusE2Q==}
     peerDependencies:
       react: 19.2.0
       react-dom: 19.2.0
