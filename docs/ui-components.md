@@ -49,6 +49,25 @@ export function HelpButton() {
 
 `Dialog`、`Drawer`、`Popover`、`Select`、`Menu` 自己处理 Esc 和手机的系统返回键；自己画的浮层怎样接 Esc，见[页面显示状态与 Esc](pages.md#页面显示状态与-esc)。
 
+### 用滑杆调节数值
+
+`@tau/ui` 0.10.0 提供 `Slider`，最低客户端版本见[多端适配](portability.md#声明支持的平台)。拖动时用 `onValueChange` 更新预览，松手、松开方向键或点击刻度时用 `onValueCommit` 保存最终值。
+
+```tsx
+import { Slider } from "@tau/ui";
+
+<Slider
+  aria-label="缩放比例"
+  min={50}
+  max={200}
+  step={5}
+  defaultValue={100}
+  marks={[{ value: 100, label: "原始大小", highlight: true }]}
+  formatTooltip={value => value + "%"}
+  onValueCommit={value => void context.storage.set("zoom", value)}
+/>
+```
+
 ### 输入时刻
 
 只需要输入时刻时，用 `TimeField`。`value` 与 `onValueChange` 使用 `HH:mm` 字符串，`step` 控制快捷网格的分钟间隔，默认 15 分钟；用户仍可键入任意分钟：

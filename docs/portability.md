@@ -4,14 +4,14 @@
 
 ## 声明支持的平台
 
-在 manifest 的 `targets` 里列出支持的平台，以及每个平台的最低客户端版本：
+使用 `@tau/plugins` 0.78.0 和 `@tau/ui` 0.10.0 的插件最低支持 Tau 桌面端 **0.77.0**、Android 和 iOS **0.12.0**。模板的 `manifest.json` 在 `targets` 中列出这三个平台。发布前只保留实际支持的平台。
 
 ```json
 {
   "targets": {
-    "desktop": { "minAppVersion": "0.59.4" },
-    "android": { "minAppVersion": "0.2.4" },
-    "ios": { "minAppVersion": "0.2.4" }
+    "desktop": { "minAppVersion": "0.77.0" },
+    "android": { "minAppVersion": "0.12.0" },
+    "ios": { "minAppVersion": "0.12.0" }
   }
 }
 ```

@@ -56,6 +56,14 @@ Tau 用它来保证多台设备同时同步时不会互相覆盖。它必须使�
 
 请求失败、无法确定结果时直接抛出错误，Tau 会按自己的规则核实。
 
+## 增量同步的可选能力
+
+从 `@tau/plugins` 0.78.0 起，提供方可以按存储服务的能力实现以下方法。最低客户端版本见[多端适配](../portability.md#声明支持的平台)。只实现上面的五个方法时，Tau 仍可通过轮询发现变更。
+
+- `listChanges(cursor?)` 返回 `SyncChangeBatch`。首次调用不传游标，返回当前索引位置，Tau 再列举基线。后续返回 `changes` 和下一页的 `cursor`，每项包含相对路径 `path` 和操作 `type`（`put` 或 `delete`）。还有下一页时设 `hasMore: true`，旧游标失效时设 `resetRequired: true`。
+- `watch(callbacks)` 返回 `SyncWatchHandle` 或解析为该句柄的 Promise。订阅当前存储空间得到确认后再调用 `callbacks.onState("connected")`，断线和重连时分别报告 `disconnected`、`reconnecting`。收到变化时仅调用 `callbacks.onChange()` 唤醒同步。变更和对象内容仍通过查询及下载接口读取。收到 `callbacks.signal` 的取消信号或调用句柄的 `close()` 时释放连接。
+- `deleteObjects(names)` 每批最多接收 256 个明确的对象路径，只删除列出的对象。返回 `{ deleted }`，其中包括已删除及确认不存在的路径。缺少删除权限时抛出 `Error("REPLICA_DELETE_FORBIDDEN")`，其他失败也要如实报告，不能把未确认的路径列为成功。
+
 ## 配置表单
 
 账号和存储位置用配置表单收集，`target` 写 `sync`。字段类型、校验和保存规则见[服务提供方 · 配置表单](README.md#配置表单)。保存后 Tau 会测试连接，告诉用户云端是否已有这份资料库。

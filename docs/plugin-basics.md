@@ -19,11 +19,11 @@
   "description": "在功能入口中记录并保存计数。",
   "categories": ["page"],
   "keywords": ["计数", "打卡"],
-  "version": "1.2.4",
+  "version": "1.2.8",
   "targets": {
-    "desktop": { "minAppVersion": "0.59.4" },
-    "android": { "minAppVersion": "0.2.4" },
-    "ios": { "minAppVersion": "0.2.4" }
+    "desktop": { "minAppVersion": "0.77.0" },
+    "android": { "minAppVersion": "0.12.0" },
+    "ios": { "minAppVersion": "0.12.0" }
   }
 }
 ```
