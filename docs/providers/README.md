@@ -44,6 +44,15 @@ context.sync.register({
 
 `create` 是同步的，只根据配置创建对象，**不发起网络请求**。真正的连接在实例的方法被调用时才发生。Tau 在每次任务开始时调用 `create`，同一次任务中配置保持不变。
 
+## 移动端后台能力
+
+默认仅在前台执行。需要后台收尾时，在 `context.sync.register` 或 `context.upload.register` 的注册对象中分别声明 `background: "scoped-fetch-v1"`。同一插件注册两种服务时，声明互相独立。未声明或宿主不认识的值不授予后台能力。
+
+- [同步存储](sync.md)使用 `create(config, request)` 的第二个参数。[资源上传](upload.md)使用 `upload(file, config, signal, request)` 的第四个参数。只有旧宿主未传入时才回退到 `context.fetch`。
+- 每次 HTTP 请求都走本次的 `request`，包括鉴权刷新、目录创建、翻页、重试和第三方 SDK 的内部请求。禁止缓存到下次任务、在取消后回退到其他网络接口或自行补跑。
+- 取消时停止后续步骤，原样抛出失败。不能把超时当作文件不存在或上传成功。已写入但未收到回执的对象，重试时按远端事实核对。实时连接使用 `callbacks.websocket ?? context.websocket`，响应 `callbacks.signal`，重连前检查 `callbacks.isCurrent?.() === false` 并停止失效连接。
+- 只有宿主委派的任务才可继续。宿主可能提前中止，也可能根本没有后台时间。验证时在两次请求之间切后台并中止任务，确认没有后续请求，重新打开后能补齐未确认数据。
+
 ## 配置表单
 
 账号和连接信息用声明式表单收集：你只列出字段，Tau 负责渲染界面、必填校验、保存和测试连接。所有提供方都可以声明 `form`，用 `context.settings.register` 注册，`target` 写提供方的种类：
@@ -242,8 +251,8 @@ export function activate(context: PluginContext) {
 
 ## 网络请求与取消
 
-- HTTP 请求使用 `context.fetch`，双向连接使用 `context.websocket`，见[存储与网络](../storage-and-network.md)。
-- 提供方的方法会收到 `signal`，把它传给 `context.fetch`。重试前的等待、轮询也要响应取消。
+- HTTP 请求优先使用宿主传入的任务请求函数，其他请求使用 `context.fetch`，双向连接使用 `context.websocket`，见[存储与网络](../storage-and-network.md)。
+- 提供方的方法收到 `signal` 时，把它传给请求函数。重试前的等待、轮询也要响应取消。
 - 自己设置超时时，用 `AbortSignal.any([signal, AbortSignal.timeout(ms)])` 组合，不要丢掉 Tau 传入的 `signal`。
 - 取消后不要把 `AbortError` 当成可重试的错误。
 
@@ -255,7 +264,7 @@ export function activate(context: PluginContext) {
 
 ## 运行环境
 
-提供方运行在浏览器环境中，可以使用浏览器兼容的 npm 包，但不能使用 Node.js 模块（`fs`、`http`、`Buffer` 等）。很多服务商的 SDK 允许替换 HTTP 实现，把它接到 `context.fetch` 上即可。
+提供方运行在浏览器环境中，可以使用浏览器兼容的 npm 包，但不能使用 Node.js 模块（`fs`、`http`、`Buffer` 等）。很多服务商的 SDK 允许替换 HTTP 实现，把它接到当前任务的请求函数上。
 
 ## 在 manifest 中选择分类
 

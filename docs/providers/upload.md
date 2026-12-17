@@ -10,9 +10,10 @@
 context.upload.register({
   id: context.pluginId,
   name: "我的图床",
-  async upload(file, config, signal) {
+  background: "scoped-fetch-v1",
+  async upload(file, config, signal, request = context.fetch) {
     const settings = parseConfig(config);
-    const response = await context.fetch(
+    const response = await request(
       `${settings.endpoint}/${encodeURIComponent(file.name)}`,
       {
         method: "PUT",
@@ -30,13 +31,14 @@ context.upload.register({
 });
 ```
 
-`upload(file, config, signal)`：
+上传方法接收以下参数。
 
 | 参数     | 说明                                                                               |
 | -------- | ---------------------------------------------------------------------------------- |
 | `file`   | `{ name, mimeType, content }`。`name` 已由 Tau 唯一命名，`content` 是 `Uint8Array` |
 | `config` | 用户保存的配置                                                                     |
-| `signal` | 取消信号，传给 `context.fetch`                                                     |
+| `signal` | 取消信号，传给 `request` |
+| `request` | 本次上传专用的请求函数，见[后台能力约定](README.md#移动端后台能力) |
 
 返回资源的 HTTP(S) 地址。
 

@@ -12,10 +12,11 @@ import type { SyncProvider } from "@tau/plugins/sync";
 context.sync.register({
   id: context.pluginId,
   name: "我的存储",
-  create: (config) => createStorage(context, parseConfig(config)),
+  background: "scoped-fetch-v1",
+  create: (config, request = context.fetch) => createStorage(request, parseConfig(config)),
 });
 
-function createStorage(context: PluginContext, config: MyConfig): SyncProvider {
+function createStorage(request: typeof fetch, config: MyConfig): SyncProvider {
   return {
     async uploadFile(name, bytes) {
       /* ... */ return true;
@@ -72,7 +73,7 @@ Tau 用它来保证多台设备同时同步时不会互相覆盖。它必须使�
 
 - 每次同步任务开始时，Tau 用当时的配置调用 `create`，任务过程中配置不变。
 - 关闭设置页不影响进行中的同步。
-- 同步进行中，插件不能被停用或卸载。
+- 实例收到的请求函数只用于本次同步，取消后按[后台能力约定](README.md#移动端后台能力)结束。
 - 停用插件后，配置会保留。
 
 把图片、附件上传到远端是另一套接口，见[资源上传](upload.md)。
