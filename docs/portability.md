@@ -47,8 +47,8 @@
 | `upload.save`                                                  | ✓    |               | 见[插件内容与记录 · 保存资源文件](plugin-content.md#保存资源文件)                                                         |
 | 正文文字装饰（`textDecorations`） | ✓ | | 桌面主窗口可以标记词语、选择目标并悬停预览，见[编辑器交互](editor-interactions.md#在正文中标出文字) |
 | 编辑器块（`editorExtensions`、`editorCodecs`）                 | ✓    | ✓             | 见[编辑器块](#编辑器块)                                                                                                   |
-| `sync`、`upload`、`tts`、`asr`、`images` 提供方                | ✓    | ✓             | 见[服务提供方](#服务提供方)                                                                                               |
-| `embeddings`、`video`、`audio`、`publish` 提供方               | ✓    |               |                                                                                                                           |
+| `sync`、`upload`、`tts`、`asr`、`images`、`video`、`audio` 提供方 | ✓    | ✓             | 见[服务提供方](#服务提供方)；手机上 `video`、`audio` 不支持 `extract` 源                                                  |
+| `embeddings`、`publish` 提供方                                    | ✓    |               |                                                                                                                           |
 | `permissions`、`data`、`content`、`events`                     | ✓    | 部分          | 手机能读写卡片、文章、项目、项目文档、待办和日程；白板、Notebook、材料与对话只有桌面能读，见[读写用户数据](user-data.md)  |
 | `app`                                                          | ✓    | 部分          | 手机可以选择、描述和打开上述内容与插件内容，`run` 只有新建卡片、插入项目文档和协作共享，见[引用用户的内容](references.md) |
 | `ContentEditor`、`ContentPreview`、`EntityRef`                 | ✓    | 部分          | 手机上在插件页面与设置里可用，能引用的类型与 `app` 相同，见[正文](document-body.md#嵌入正文编辑器)                        |
@@ -214,7 +214,7 @@ context.register({
 
 ## 服务提供方
 
-同步存储、资源上传、语音合成、语音识别、图片生成这几类提供方，在桌面和手机上使用同一套注册接口和配置表单。配置界面由 Tau 按平台渲染，你不需要写两套。同步的分块、校验和重组也由 Tau 处理，不需要为手机另写分支。嵌入模型、视频来源和博客发布只在桌面。写法见[服务提供方](providers/README.md)。
+同步存储、资源上传、语音合成、语音识别、图片生成、视频来源和音频来源这几类提供方，在桌面和手机上使用同一套注册接口和配置表单。配置界面由 Tau 按平台渲染，你不需要写两套。同步的分块、校验和重组、音视频的流式代理和音画分离无损合并也由 Tau 处理，不需要为手机另写分支；手机上视频与音频来源暂不支持 `extract` 源。嵌入模型和博客发布只在桌面。写法见[服务提供方](providers/README.md)。
 
 ## 测试
 

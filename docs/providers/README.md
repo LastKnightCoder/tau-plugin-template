@@ -14,7 +14,7 @@ Tau 的一些功能允许用户选择背后的服务：同步到哪个存储、�
 | [音频来源](audio.md)      | 从你接入的播客平台或音频网站添加音频     |
 | [博客发布](publish.md)    | 把博客发布到你接入的目标                 |
 
-同步存储、资源上传、语音合成、语音识别和图片生成在桌面和手机上都能用，嵌入模型、视频来源、音频来源和博客发布只在桌面可用，见[多端适配](../portability.md)。
+同步存储、资源上传、语音合成、语音识别、图片生成、视频来源和音频来源在桌面和手机上都能用（手机上视频和音频来源不支持 `extract` 源），嵌入模型和博客发布只在桌面可用，见[多端适配](../portability.md)。
 
 用户在插件详情的「设置」里填写账号和连接信息，在 Tau 的设置里选用哪一个服务。
 
@@ -243,6 +243,7 @@ export function activate(context: PluginContext) {
 | `asr`        | `asrConfig`        | `save(value, modelId)` |
 | `images`     | `imageConfig`      | `save(value, modelId)` |
 | `video`      | `videoConfig`      | `save(value)`          |
+| `audio`      | `audioConfig`      | `save(value)`          |
 | `publish`    | `publishConfig`    | `save(value)`          |
 
 - 配置属性是可选的，使用前先检查是否存在。
