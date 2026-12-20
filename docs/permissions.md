@@ -86,6 +86,7 @@ export function RecentCardsPage({ context }: PluginPageProps) {
 | `notebooks:read`                                      | 读取 Notebook 的信息和资料清单                       |
 | `materials:read`                                      | 读取划线、PDF 标注和剪藏的原文、想法与出处           |
 | `chats:read`                                          | 读取 AI 对话的信息，不含消息内容                     |
+| `pomodoro-timer`、`pomodoro-presets`、`pomodoro-stats`、`pomodoro-sessions`、`pomodoro-audio` | 查看[番茄专注的分项权限](pomodoro.md#按需申请权限) |
 | `flashcards:read`、`flashcards:write`                 | 闪卡，见[闪卡](flashcards.md)                        |
 | `ai:<能力名>`                                         | 使用 Tau 已配置的大模型，见 [AI](ai.md)              |
 | `speech:input`、`tts:synthesize`                      | 语音输入、朗读，见[通知、语音输入与朗读](notifications-and-voice.md#语音输入) |

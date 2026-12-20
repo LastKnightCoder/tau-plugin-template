@@ -76,6 +76,7 @@ export default definePlugin({
 | 读取或修改一篇内容的正文，在插件里嵌入正文编辑器        | [正文](document-body.md)             |
 | 创建插件自己的内容（如周记）或按字段查询的记录          | [插件内容与记录](plugin-content.md)  |
 | 把外部的划线、批注导入 Tau                              | [摘录](excerpts.md)                  |
+| 读取专注进度、管理预设和时间账本 | [番茄专注](pomodoro.md) |
 | 创建闪卡、打开制卡窗口                                  | [闪卡](flashcards.md)                |
 
 ### 扩展编辑器和白板

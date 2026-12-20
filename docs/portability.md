@@ -4,14 +4,14 @@
 
 ## 声明支持的平台
 
-使用 `@tau/plugins` 0.78.0 和 `@tau/ui` 0.10.0 的插件最低支持 Tau 桌面端 **0.77.0**、Android 和 iOS **0.12.0**。模板的 `manifest.json` 在 `targets` 中列出这三个平台。发布前只保留实际支持的平台。
+使用 `@tau/plugins` 0.79.0 和 `@tau/ui` 0.10.0 的插件最低支持 Tau 桌面端 **0.78.0**、Android 和 iOS **0.13.0**。模板的 `manifest.json` 在 `targets` 中列出这三个平台。发布前只保留实际支持的平台。
 
 ```json
 {
   "targets": {
-    "desktop": { "minAppVersion": "0.77.0" },
-    "android": { "minAppVersion": "0.12.0" },
-    "ios": { "minAppVersion": "0.12.0" }
+    "desktop": { "minAppVersion": "0.78.0" },
+    "android": { "minAppVersion": "0.13.0" },
+    "ios": { "minAppVersion": "0.13.0" }
   }
 }
 ```
@@ -55,6 +55,7 @@
 | `entities`、`records`、`links`、`transaction`                  | ✓    | ✓             | 插件停用后，手机上不能打开它的内容，见[插件内容与记录](plugin-content.md)                                                 |
 | `excerpts`                                                     | ✓    | 部分          | 手机上插件可以注册、写入和读回摘录，但用户不能在手机上引用摘录，见[摘录](excerpts.md)                                     |
 | `materials`                                                    | ✓    | 部分          | 手机上只能把本插件写入的摘录转为卡片，其他材料返回空的动作列表                                                            |
+| `pomodoro` | ✓ | 部分 | 免授权动作和数据接口均要求桌面 0.78.0、手机 0.13.0 或更高。两端共用计时、预设、账本、统计和提示音。背景音、小窗和沉浸窗仅桌面端提供，见[番茄专注](pomodoro.md) |
 | `flashcards`                                                   | ✓    | 部分          | 手机可以查询和创建卡组与闪卡、打开手动制卡；AI 生成只有桌面，见[闪卡](flashcards.md)                                      |
 | `ai`                                                           | ✓    | 部分          | 手机支持文本、图片和流式调用，但没有给插件 AI 功能选模型的入口，见[AI](ai.md)                                             |
 | `mcp`、`chat`                                                  | ✓    | 部分          | 手机上可以注册，但工具不会出现在手机的对话里，见[MCP 工具](mcp.md)                                                        |
@@ -92,6 +93,7 @@ function supportsTaskSync(context: PluginContext) {
 
 ### 手机上能申请的权限
 
+- [番茄专注](pomodoro.md)的计时、预设、统计、历史与声音权限。
 - 用户数据：`cards`、`articles`、`projects`、`documents`、`todos`、`calendar` 各自的 `:read`、`:write`、`:delete`，以及 `flashcards:read`、`flashcards:write`。
 - AI：[AI](ai.md) 里列出的 `ai:<能力名>`。
 - 语音输入：`speech:input`。

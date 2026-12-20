@@ -256,6 +256,14 @@ try {
     ...(styles ? { styles: "main.css" } : {}),
     ...(skills.ids.length ? { skills: skills.ids } : {}),
   });
+  // 宿主选择器无需声明权限，单靠权限清单无法判断最低版本。
+  if (basePackaged.main) {
+    const code = await readFile(path.join(staging, basePackaged.main), "utf8");
+    if (/["'`]pomodoro\.(?:start|open)["'`]/.test(code)) {
+      const { assertPomodoroTargets } = await import("@tau/plugins/portable");
+      assertPomodoroTargets(basePackaged.targets);
+    }
+  }
   const packaged = {
     ...basePackaged,
     ...(basePackaged.i18n === undefined && manifest.i18n ? { i18n: manifest.i18n } : {}),

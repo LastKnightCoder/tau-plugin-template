@@ -12,7 +12,7 @@
 
 - 使用 TypeScript/TSX。插件接口从 `@tau/plugins` 导入，界面组件从 `@tau/ui` 导入。
 - 插件身份只在 `manifest.json` 中修改，入口沿用 `__PLUGIN_META__`。不要为日常升级修改插件 ID，改了 ID 用户的数据就找不回来了。
-- `manifest.json` 的 `targets` 只列插件全部功能都能用的平台。用到的接口在手机上不可用时（见 `docs/portability.md` 的「各平台可用的接口」），只保留 `desktop`。声明了 `android` 或 `ios` 时，只能申请这些权限：卡片、文章、项目、项目文档、待办、日程的 `:read`/`:write`/`:delete`，`flashcards:read`/`flashcards:write`，SDK 声明的 `ai:<能力名>`，以及 `speech:input`；申请其他权限构建会失败。`minAppVersion` 过低时 `pnpm build` 会报出需要的版本，按提示修改。手机上闪卡不能 AI 生成，插件 AI 功能没有选模型的入口，MCP 工具不会出现在手机的对话里。
+- `manifest.json` 的 `targets` 只列插件全部功能都能用的平台。用到的接口在手机上不可用时（见 `docs/portability.md` 的「各平台可用的接口」），只保留 `desktop`。声明了 `android` 或 `ios` 时，只能申请这些权限：卡片、文章、项目、项目文档、待办、日程的 `:read`/`:write`/`:delete`，`flashcards:read`/`flashcards:write`，[番茄专注](docs/pomodoro.md)的分项权限，SDK 声明的 `ai:<能力名>`，以及 `speech:input`；申请其他权限构建会失败。`minAppVersion` 过低时 `pnpm build` 会报出需要的版本，按提示修改。手机上闪卡不能 AI 生成，插件 AI 功能没有选模型的入口，MCP 工具不会出现在手机的对话里。
 - 页面用 `context.pages.register` 注册，入口用 `context.navigation.registerEntry` 注册，见 `docs/pages.md`。布局按容器宽度适配，不按平台判断；操作不能只靠悬停或右键。
 - 运行状态放在 `create` 返回的闭包或组件里，不放在模块顶层。不要缓存 `context` 留到下次启用。
 - 通过 `context` 注册的东西会自动清理；自己创建的计时器、监听、连接交给 `context.register`。异步任务响应 `context.signal`，写回界面前检查 `context.signal.aborted`。
@@ -21,7 +21,7 @@
 - 编辑器块的渲染代码也用于手机和博客，不要依赖 `activate` 或 `context`，见 `docs/editor.md`、`docs/editor-source-media.md`。块里的图片、视频、音频用 `MediaImage` 等组件显示，存地址的字段写进节点的 `resources`。
 - 新写的编辑器块和白板元素声明 `dataVersion: 1`；修改已发布的数据结构时按 `docs/editor-collaboration.md` 或 `docs/whiteboard.md` 提高版本。
 - 样式选择器加插件专属前缀；用 Tailwind 时用 `prefix()` 给全部类名加前缀，见 `docs/ui-components.md`。
-- 访问用户数据要声明权限并处理 `PluginPermissionError`（见 `docs/permissions.md`）；修改、删除传入 `revision` 并处理 `PluginConflictError`（见 `docs/user-data.md`）。
+- 访问用户数据要声明权限并处理 `PluginPermissionError`（见 `docs/permissions.md`）；修改、删除用户数据时传入修订并处理 `PluginConflictError`（见 `docs/user-data.md`）。番茄专注直接传入最新快照、实体或写入结果，见 `docs/pomodoro.md`。
 - 服务提供方的账号配置用配置表单保存，不要存进 `context.storage`。
 - 给 AI 的使用说明写成 `skills/<id>/SKILL.md`（front matter 必须有 `description`），构建时自动打包，见 `docs/skills.md`。
 - 独立 Skill 包声明 `kind: "skills"` 与 `targets`，不声明代码入口；构建器统一生成格式 4。手机上可以安装独立 Skill 包，脚本文件随包安装但不运行。

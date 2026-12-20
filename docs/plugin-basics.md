@@ -21,9 +21,9 @@
   "keywords": ["计数", "打卡"],
   "version": "1.2.8",
   "targets": {
-    "desktop": { "minAppVersion": "0.77.0" },
-    "android": { "minAppVersion": "0.12.0" },
-    "ios": { "minAppVersion": "0.12.0" }
+    "desktop": { "minAppVersion": "0.78.0" },
+    "android": { "minAppVersion": "0.13.0" },
+    "ios": { "minAppVersion": "0.13.0" }
   }
 }
 ```
@@ -171,6 +171,7 @@ create: () => ({
 | `entities`、`records`、`links`、`transaction`                                       | 插件自己的内容、记录、关联与原子提交         | [插件内容与记录](plugin-content.md)                                    |
 | `upload.save`                                                                       | 把文件存进用户的资源存储                     | [插件内容与记录 · 保存资源文件](plugin-content.md#保存资源文件)        |
 | `excerpts`、`materials`                                                             | 摘录与材料动作                               | [摘录](excerpts.md)                                                    |
+| `pomodoro` | 计时、专注预设、统计、历史记录与声音 | [番茄专注](pomodoro.md) |
 | `flashcards`                                                                        | 闪卡                                         | [闪卡](flashcards.md)                                                  |
 | `ai`                                                                                | 调用大模型                                   | [AI](ai.md)                                                            |
 | `mcp`、`chat`                                                                       | 给 AI 提供工具、自定义工具结果的展示         | [MCP 工具](mcp.md)                                                     |
