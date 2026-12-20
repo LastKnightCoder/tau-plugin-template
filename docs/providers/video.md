@@ -12,7 +12,7 @@
 2. 你的组件完成链接解析、搜索、目录浏览或多选。
 3. 调用 `await onConfirm({ items, groupTitle? })`，每项包含 `{ title, cover?, url?, ref }`。
 4. Tau 写入成功后结束选择；写入失败时 Promise 拒绝，你的组件保留选择并显示错误，允许用户重试。
-5. 播放或下载时，Tau 调用 `getPlayback(ref, signal)`；可选的 `getCaptions` 提供平台字幕。
+5. 播放时 Tau 调用 `getPlayback`，下载时优先调用 `getDownload`。可选的 `getCaptions` 提供平台字幕。
 
 ## 注册
 
@@ -37,13 +37,15 @@ context.video.register({
 
 `picker` 是 `ComponentType<VideoPickerProps>`。可选的 `icon` 用于来源菜单，`pickerSize` 为 `"md"` 或 `"lg"`，默认 `"md"`。`create(config)` 同步创建播放实例，不发起网络请求。
 
-| 方法                       | 说明                                                            |
-| -------------------------- | --------------------------------------------------------------- |
-| `cacheKey(ref)`            | 必需，稳定缓存身份，应包含清晰度；命中缓存时不再取播放源        |
-| `getPlayback(ref, signal)` | 必需，返回当前可用的播放源                                      |
-| `getCaptions(ref, signal)` | 可选，返回字幕或 `null`                                         |
-| `matches(url)`             | 可选，仅为浏览器交接等无界面场景同步识别链接，不访问网络        |
-| `resolveUrl(url, signal)`  | 可选，为无界面场景返回一个默认选项，结构与 `items` 中的单项相同 |
+| 方法                                 | 说明                                                            |
+| ------------------------------------ | --------------------------------------------------------------- |
+| `cacheKey(ref)`                      | 必需，稳定缓存身份，应包含清晰度；命中缓存时不再取播放源        |
+| `getPlayback(ref, signal, options?)` | 必需，返回当前可用的播放源                                      |
+| `getQualities(ref, signal, options)` | 可选，按当前账号与设备能力返回可播放的画质选项                  |
+| `getDownload(ref, signal, options?)` | 可选，重新检查权限并返回 `file`、`split`、`extract` 或 `null`   |
+| `getCaptions(ref, signal)`           | 可选，返回字幕或 `null`                                         |
+| `matches(url)`                       | 可选，仅为浏览器交接等无界面场景同步识别链接，不访问网络        |
+| `resolveUrl(url, signal)`            | 可选，为无界面场景返回一个默认选项，结构与 `items` 中的单项相同 |
 
 ## 选片组件
 
@@ -87,17 +89,33 @@ async getCaptions(ref, signal) {
 - 不要使用 `type`、`title`、`thumbnail` 这三个键，它们由 Tau 占用。
 - `cacheKey` 也不要用会变的签名地址：账号刷新或地址过期，不应该改变同一个视频、同一清晰度的缓存标识。
 
+## 切换画质
+
+从 `@tau/plugins` 0.80.0 起，视频提供方可实现 `getQualities(ref, signal, options)`。画质切换、双轨播放和独立下载取源需要 Tau 桌面端 0.78.0 或移动端 0.13.0 及以上版本。插件按当前账号和 `options.dashCodecs` 返回同一视频、同一分集的 `{ label, ref, current? }` 列表。每个选项提供简短的画质名称和可重新取源的引用，用 `current: true` 标记原始档位。只列出实际有可用媒体的档位。不要返回临时播放地址、请求头或账号凭据。
+
+宿主按 `cacheKey` 去重。播放时少于两档会隐藏菜单。原画质无法打开时，即使只剩一个可用档位，用户也能主动选择它。选择后，宿主用该档的 `ref` 查缓存、调用 `getPlayback` 和按需下载。插件应严格匹配选择的档位，失效时返回错误。宿主恢复进度、倍速和播放状态，同画质候选都不可用时尝试回到原画质。原笔记引用不变。旧插件无需实现此方法。
+
 ## 播放源
 
-`getPlayback` 返回以下播放源之一：
+支持双轨播放的宿主会向 `getPlayback` 传入 `VideoPlaybackOptions`。使用 `VideoPlaybackSource` 返回播放源，使用 `VideoDownloadSource` 描述可下载的文件、双轨或提取任务。
+
+- `dashCodecs` 列出设备支持的编码前缀，空数组表示不能在线合播双轨。选择当前分集、清晰度可播放的一组轨道，不改变引用。
+- 在结果中用 `candidate` 标识候选，不包含签名和凭据。切换时排除 `failed` 中的候选，续签时按 `refresh` 返回同一组轨道和分段索引。
+- `purpose` 可为 `play`、`audio` 或 `download`。转录只需音频时可单独返回音轨。允许离线的点播显式返回 `canDownload: true`，未提供 `getDownload` 时宿主按下载用途重新取源。下载时，`getDownload` 的可选第三个参数也提供 `dashCodecs`、`failed` 和 `refresh`。优先沿用当前可播放的候选，避开失败线路，重新检查下载权限。缓存开关、任务和文件都由宿主管理。
+- `cacheKey` 应区分账号或连接、文件和清晰度。不要把 Cookie、签名地址等临时数据写入键或引用。
+
+`getPlayback` 每次返回一个播放源。
 
 | `kind`    | 结构                                          | 说明                                       |
 | --------- | --------------------------------------------- | ------------------------------------------ |
 | `file`    | `{ stream }`                                  | 音视频合一的单个文件                       |
-| `split`   | `{ video, audio }`                            | 音视频分离的两路流，Tau 分别下载后无损合并 |
-| `extract` | `{ url, videoFormat?, audioFormat?, proxy? }` | 交给 Tau 内置的视频解析器下载，见下文      |
+| `split`   | `{ video, audio }`                            | 缺少分段信息的两轨，仅供下载后合并         |
+| `extract` | `{ url, videoFormat?, audioFormat?, proxy? }` | 由桌面解析服务选择可播放的格式或提供下载   |
 | `stream`  | `{ stream, mimeType?, expiresAt? }`           | 公网 HTTP(S) 渐进流，经本机 Range 代理播放 |
+| `dash`    | `{ video, audio, duration, expiresAt? }`      | 带分段信息的 MP4 双轨，时长以秒计          |
 | `hls`     | `{ stream, mimeType?, expiresAt? }`           | 公网 HLS 清单与分片，经本机代理播放        |
+
+`dash` 两轨在 `url` 和可选 `headers` 之外各提供 `codecs`、`bandwidth`（比特每秒）、`initialization` 和 `indexRange`。两个区间都是包含首尾的字节范围字符串，例如 `0-799` 与 `800-1023`。宿主向播放元素提供仅含本机代理地址的清单。
 
 `stream` 是 `{ url, headers? }`。需要 Referer、Cookie 等请求头时放在 `headers` 里，Tau 在下载或流式代理时使用，不会写入文档或缓存索引。流式请求逐跳校验公网地址、拒绝 HTTPS 降级，只向原播放源同源地址注入请求头。`expiresAt` 为 Unix 毫秒时间戳；临近过期或上游返回 401/403 时，Tau 静默重调 `getPlayback`，组件无需处理续签。
 
@@ -111,7 +129,7 @@ const probe = await context.services.videoExtractor.probe(url, { signal });
 // formats 每项：{ id, videoOnly, audioOnly, ext, width, height, fps, bitrate, size, note }
 ```
 
-根据 `formats` 组织清晰度，`getPlayback` 时返回 `{ kind: "extract", url, videoFormat, audioFormat }`。插件不能自己启动外部程序下载视频。
+桌面宿主可在可直接请求的 HTTPS 格式上提供 `stream.videoCodec` 和 `stream.audioCodec`。按设备编码、容器和可用音轨筛选可播画质，双轨的分段索引由宿主在播放时读取。根据 `formats` 组织清晰度，`getPlayback` 时返回 `{ kind: "extract", url, videoFormat, audioFormat }`。插件不能自己启动外部程序下载视频。
 
 内置解析器支持的网站，字幕也可以交给它读，结果直接作为 `getCaptions` 的返回值：
 

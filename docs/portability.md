@@ -4,7 +4,7 @@
 
 ## 声明支持的平台
 
-使用 `@tau/plugins` 0.79.0 和 `@tau/ui` 0.10.0 的插件最低支持 Tau 桌面端 **0.78.0**、Android 和 iOS **0.13.0**。模板的 `manifest.json` 在 `targets` 中列出这三个平台。发布前只保留实际支持的平台。
+使用 `@tau/plugins` 0.80.0 和 `@tau/ui` 0.10.0 的插件最低支持 Tau 桌面端 **0.78.0**、Android 和 iOS **0.13.0**。模板的 `manifest.json` 在 `targets` 中列出这三个平台。发布前只保留实际支持的平台。
 
 ```json
 {
