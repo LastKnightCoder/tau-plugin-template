@@ -12,8 +12,8 @@ importers:
         specifier: 5.90.16
         version: 5.90.16(react@19.2.0)
       '@tau/plugins':
-        specifier: npm:@xiongtao.xt/tau-plugins@0.79.0
-        version: '@xiongtao.xt/tau-plugins@0.79.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(slate-dom@0.147.0(slate@0.126.2))(ws@8.23.1)'
+        specifier: npm:@xiongtao.xt/tau-plugins@0.80.0
+        version: '@xiongtao.xt/tau-plugins@0.80.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(slate-dom@0.147.0(slate@0.126.2))(ws@8.23.1)'
       '@tau/ui':
         specifier: npm:@xiongtao.xt/tau-ui@0.10.0
         version: '@xiongtao.xt/tau-ui@0.10.0(react-dom@19.2.0(react@19.2.0))(react@19.2.0)'
@@ -426,8 +426,8 @@ packages:
   '@types/unist@3.0.3':
     resolution: {integrity: sha512-ko/gIFJRv177XgZsZcBwnqJN5x/Gien8qNOn0D5bQU/zAzVf9Zt3BlcUiLqhV9y4ARk0GbT3tnUiPNgnTXzc/Q==}
 
-  '@xiongtao.xt/tau-plugins@0.79.0':
-    resolution: {integrity: sha512-BEo8Rwgh/mUmPCT4XczJSB422KvW3lj/iLoSCclTApxcrAIlnJCDeLs5E1nurWKb/3CBSaWaIKvLFl/MG4FQuA==}
+  '@xiongtao.xt/tau-plugins@0.80.0':
+    resolution: {integrity: sha512-2R3NXEFmw5eZTjWHx0/WZmp77/wHQj3tw3smWRxfB+t5riTT4krK5WlzkEfW97eFSvNDUP8hzO5kUgxt/1QwRA==}
     peerDependencies:
       react: 19.2.0
       react-dom: 19.2.0
@@ -1355,7 +1355,7 @@ snapshots:
 
   '@types/unist@3.0.3': {}
 
-  '@xiongtao.xt/tau-plugins@0.79.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(slate-dom@0.147.0(slate@0.126.2))(ws@8.23.1)':
+  '@xiongtao.xt/tau-plugins@0.80.0(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(react-dom@19.2.0(react@19.2.0))(react@19.2.0)(slate-dom@0.147.0(slate@0.126.2))(ws@8.23.1)':
     dependencies:
       '@earendil-works/pi-coding-agent': 1.5.2(@aws-sdk/credential-provider-node@3.972.101)(@smithy/signature-v4@5.7.6)(ws@8.23.1)
       '@types/mdast': 4.0.4
