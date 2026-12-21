@@ -1,5 +1,7 @@
 # 文字识别
 
+从 `@tau/plugins` 0.81.0 起可以注册文字识别引擎。只声明桌面目标，在 `manifest.json` 中将 `targets.desktop.minAppVersion` 设为 `0.78.1` 或更高版本。
+
 在插件的 `activate` 中注册引擎。用户在桌面端「设置 → AI 服务 → 文字识别」中选中它后，Notebook 会把需要识别的 PDF 页面交给你的插件。
 
 ```ts
