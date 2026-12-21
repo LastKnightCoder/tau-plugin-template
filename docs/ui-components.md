@@ -49,6 +49,27 @@ export function HelpButton() {
 
 `Dialog`、`Drawer`、`Popover`、`Select`、`Menu` 自己处理 Esc 和手机的系统返回键；自己画的浮层怎样接 Esc，见[页面显示状态与 Esc](pages.md#页面显示状态与-esc)。
 
+### 输入文字
+
+依赖下述组词保护或 `data-unstyled` 时，请将 `manifest.json` 中对应平台的 `minAppVersion` 设为桌面端 `0.78.1`、Android 和 iOS `0.13.1` 或更高版本。
+
+单行使用 `Input`，多行使用 `Textarea`。像使用 React 原生输入框一样读取 `event.currentTarget.value`。拼音组词时，控件保留正在编辑的文字，选词后通过 `onChange` 交付确认的内容。选词回车不会触发控件的 `onKeyDown`。保存、搜索和筛选可以直接使用 `onChange` 收到的值。
+
+```tsx
+import { Input } from "@tau/ui";
+
+<Input
+  value={title}
+  onChange={event => setTitle(event.currentTarget.value)}
+  onBlur={event => saveTitle(event.currentTarget.value)}
+  onKeyDown={event => {
+    if (event.key === "Enter") event.currentTarget.blur();
+  }}
+/>
+```
+
+需要完全自定义样式时，加上 `data-unstyled` 即可直接渲染原生输入框，不增加外层容器。需要根据正在组词的文字调整高度时，使用 `onInput`。切换编辑对象时，用记录 ID 作为 `key`，避免用随时会变化的标题。
+
 ### 用滑杆调节数值
 
 `@tau/ui` 0.10.0 提供 `Slider`，最低客户端版本见[多端适配](portability.md#声明支持的平台)。拖动时用 `onValueChange` 更新预览，松手、松开方向键或点击刻度时用 `onValueCommit` 保存最终值。
