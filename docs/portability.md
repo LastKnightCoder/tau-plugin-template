@@ -4,7 +4,7 @@
 
 ## 声明支持的平台
 
-使用 `@tau/plugins` 0.81.0 和 `@tau/ui` 0.10.0 时，基础功能最低支持 Tau 桌面端 **0.78.0**、Android 和 iOS **0.13.0**。使用文字识别接口的插件仅支持桌面端 **0.78.1** 及以上版本。模板的 `manifest.json` 在 `targets` 中列出这三个平台。发布前只保留实际支持的平台。
+使用 `@tau/plugins` 0.82.0 和 `@tau/ui` 0.10.0 时，基础功能最低支持 Tau 桌面端 **0.78.0**、Android 和 iOS **0.13.0**。使用文字识别接口的插件仅支持桌面端 **0.78.1** 及以上版本。使用[闪卡复习接口](#闪卡复习)时需要提高最低版本。模板的 `manifest.json` 在 `targets` 中列出这三个平台。发布前只保留实际支持的平台。
 
 ```json
 {
@@ -57,7 +57,7 @@
 | `excerpts`                                                     | ✓    | 部分          | 手机上插件可以注册、写入和读回摘录，但用户不能在手机上引用摘录，见[摘录](excerpts.md)                                     |
 | `materials`                                                    | ✓    | 部分          | 手机上只能把本插件写入的摘录转为卡片，其他材料返回空的动作列表                                                            |
 | `pomodoro` | ✓ | 部分 | 免授权动作和数据接口均要求桌面 0.78.0、手机 0.13.0 或更高。两端共用计时、预设、账本、统计和提示音。背景音、小窗和沉浸窗仅桌面端提供，见[番茄专注](pomodoro.md) |
-| `flashcards`                                                   | ✓    | 部分          | 手机可以查询和创建卡组与闪卡、打开手动制卡；AI 生成只有桌面，见[闪卡](flashcards.md)                                      |
+| `flashcards`                                                   | ✓    | 部分          | 两端均可制卡、读题、取今日队列、预览排期及提交和撤销评分。AI 制卡需要宿主启用 AI，见[闪卡](flashcards.md)                                      |
 | `ai`                                                           | ✓    | 部分          | 手机支持文本、图片和流式调用，但没有给插件 AI 功能选模型的入口，见[AI](ai.md)                                             |
 | `mcp`、`chat`                                                  | ✓    | 部分          | 手机上可以注册，但工具不会出现在手机的对话里，见[MCP 工具](mcp.md)                                                        |
 | `agentExtensions`                                            | ✓    |               | 在会话进程中装配原生运行模块，见 [Agent 运行模块](agents.md) |
@@ -92,10 +92,21 @@ function supportsTaskSync(context: PluginContext) {
 - 不支持任意 RRULE、自定义 VTIMEZONE 规则或多设备执行互斥。需要这些数据的插件应明确提示无法表达的部分。
 - 只发布 SDK 不会升级 Tau，也不会自动开放插件中心的平台范围。
 
+### 闪卡复习
+
+从 `@tau/plugins` 0.82.0 起，[读取闪卡和今日队列](flashcards.md#读取闪卡和今日队列)、预览排期、提交和撤销评分使用独立权限。声明 `flashcards:readCards` 或 `flashcards:review` 中任意一项时，`targets` 中每个已声明平台的 `minAppVersion` 都要达到对应的最低版本。
+
+| 平台 | 最低客户端版本 |
+| --- | --- |
+| `desktop` | **0.78.4** |
+| `android`、`ios` | **0.13.3** |
+
+任一平台版本过低，构建会提示该平台所需的最低版本。只查询卡组或制卡的插件可以继续沿用原有版本要求。复习接口本身不依赖宿主的 AI 功能。
+
 ### 手机上能申请的权限
 
 - [番茄专注](pomodoro.md)的计时、预设、统计、历史与声音权限。
-- 用户数据：`cards`、`articles`、`projects`、`documents`、`todos`、`calendar` 各自的 `:read`、`:write`、`:delete`，以及 `flashcards:read`、`flashcards:write`。
+- 用户数据：`cards`、`articles`、`projects`、`documents`、`todos`、`calendar` 各自的 `:read`、`:write`、`:delete`，以及 `flashcards:read`、`flashcards:write`、`flashcards:readCards`、`flashcards:review`。
 - AI：[AI](ai.md) 里列出的 `ai:<能力名>`。
 - 语音输入：`speech:input`。
 

@@ -12,7 +12,7 @@
 
 - 使用 TypeScript/TSX。插件接口从 `@tau/plugins` 导入，界面组件从 `@tau/ui` 导入。
 - 插件身份只在 `manifest.json` 中修改，入口沿用 `__PLUGIN_META__`。不要为日常升级修改插件 ID，改了 ID 用户的数据就找不回来了。
-- `manifest.json` 的 `targets` 只列插件全部功能都能用的平台。用到的接口在手机上不可用时（见 `docs/portability.md` 的「各平台可用的接口」），只保留 `desktop`。声明了 `android` 或 `ios` 时，只能申请这些权限：卡片、文章、项目、项目文档、待办、日程的 `:read`/`:write`/`:delete`，`flashcards:read`/`flashcards:write`，[番茄专注](docs/pomodoro.md)的分项权限，SDK 声明的 `ai:<能力名>`，以及 `speech:input`；申请其他权限构建会失败。`minAppVersion` 过低时 `pnpm build` 会报出需要的版本，按提示修改。手机上闪卡不能 AI 生成，插件 AI 功能没有选模型的入口，MCP 工具不会出现在手机的对话里。
+- `manifest.json` 的 `targets` 只列插件全部功能都能用的平台。用到的接口在手机上不可用时（见 `docs/portability.md` 的「各平台可用的接口」），只保留 `desktop`。声明了 `android` 或 `ios` 时，只能申请这些权限：卡片、文章、项目、项目文档、待办、日程的 `:read`/`:write`/`:delete`，[闪卡](docs/flashcards.md)的卡组查询、制卡、读题和评分权限，[番茄专注](docs/pomodoro.md)的分项权限，SDK 声明的 `ai:<能力名>`，以及 `speech:input`；申请其他权限构建会失败。`minAppVersion` 过低时 `pnpm build` 会报出需要的版本，按提示修改。手机上 AI 制卡需要宿主启用 AI，插件 AI 功能没有选模型的入口，MCP 工具不会出现在手机的对话里。
 - 页面用 `context.pages.register` 注册，入口用 `context.navigation.registerEntry` 注册，见 `docs/pages.md`。布局按容器宽度适配，不按平台判断；操作不能只靠悬停或右键。
 - 运行状态放在 `create` 返回的闭包或组件里，不放在模块顶层。不要缓存 `context` 留到下次启用。
 - 通过 `context` 注册的东西会自动清理；自己创建的计时器、监听、连接交给 `context.register`。异步任务响应 `context.signal`，写回界面前检查 `context.signal.aborted`。

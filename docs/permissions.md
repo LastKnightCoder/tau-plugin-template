@@ -87,10 +87,13 @@ export function RecentCardsPage({ context }: PluginPageProps) {
 | `materials:read`                                      | 读取划线、PDF 标注和剪藏的原文、想法与出处           |
 | `chats:read`                                          | 读取 AI 对话的信息，不含消息内容                     |
 | `pomodoro-timer`、`pomodoro-presets`、`pomodoro-stats`、`pomodoro-sessions`、`pomodoro-audio` | 查看[番茄专注的分项权限](pomodoro.md#按需申请权限) |
-| `flashcards:read`、`flashcards:write`                 | 闪卡，见[闪卡](flashcards.md)                        |
+| `flashcards:read`、`flashcards:write` | 查询卡组、创建卡组和闪卡，见[闪卡](flashcards.md) |
+| `flashcards:readCards` | 读取题目、答案、复习进度和今日队列，预览四档排期 |
+| `flashcards:review` | [提交和撤销评分](flashcards.md#提交和撤销评分)，改变复习记录和排期 |
 | `ai:<能力名>`                                         | 使用 Tau 已配置的大模型，见 [AI](ai.md)              |
 | `speech:input`、`tts:synthesize`                      | 语音输入、朗读，见[通知、语音输入与朗读](notifications-and-voice.md#语音输入) |
 
+- 声明 `flashcards:readCards` 或 `flashcards:review` 时，请检查[闪卡复习的最低客户端版本](portability.md#闪卡复习)。
 - 声明的权限必须是上表中的值，写错时构建会报错。SDK 导出了全部权限 ID 的列表 `PLUGIN_PERMISSIONS` 和判断函数 `isPluginPermission`，插件需要把权限 ID 存进自己的数据或从配置里读出时，用它校验。
 - 手机上能申请的权限更少，声明了 `android` 或 `ios` 的插件如果申请了手机不支持的权限，构建和插件中心都会拒绝，见[多端适配](portability.md#各平台可用的接口)。
 - 只申请功能确实需要的权限。

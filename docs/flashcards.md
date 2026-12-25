@@ -1,6 +1,8 @@
 # 闪卡
 
-插件可以帮用户把一段资料做成闪卡，放进 Tau 的卡组里复习。适合在读书、课程、文献这类插件里加一个「做成闪卡」按钮：最简单的做法是打开 Tau 自己的制卡窗口，用户确认后保存，插件不需要任何权限。
+插件可以在自己的页面里[读取闪卡](#读取闪卡和今日队列)、组织练习和[提交评分](#提交和撤销评分)。插件决定怎么出题和判分，Tau 负责更新复习进度和下次复习时间。
+
+插件也可以帮用户把一段资料做成闪卡，放进 Tau 的卡组里复习。适合在读书、课程、文献这类插件里加一个「做成闪卡」按钮：最简单的做法是打开 Tau 自己的制卡窗口，用户确认后保存，插件不需要任何权限。
 
 ```ts
 // 在按钮的点击事件里调用
@@ -17,9 +19,11 @@ const result = await context.flashcards.openCreate({
 | ------------------------------- | ----------------------------------------- | ------------------------------------------------------- |
 | [打开制卡窗口](#打开制卡窗口)   | 让用户在 Tau 的制卡界面里确认、编辑后保存 | 不需要（AI 模式需要 `ai:flashcardGeneration`）          |
 | [直接创建](#直接创建卡组与闪卡) | 插件已经整理好了题目，直接写入            | `flashcards:read`、`flashcards:write`                   |
+| [读取闪卡和今日队列](#读取闪卡和今日队列) | 查题、取卡、预览评分后的排期 | `flashcards:readCards` |
+| [提交和撤销评分](#提交和撤销评分) | 将本次作答计入正式复习或撤销本插件的评分 | `flashcards:review` |
 | [AI 生成](#ai-生成)             | 从一段资料生成草稿，或生成后直接保存      | `ai:flashcardGeneration`，保存还需要 `flashcards:write` |
 
-在 manifest 中声明用到的权限，用户如何授权见[权限](permissions.md)：
+制卡插件在 manifest 中按需声明权限，用户如何授权见[权限](permissions.md)。下面的例子同时支持创建和 AI 生成。
 
 ```json
 {
@@ -33,7 +37,7 @@ const result = await context.flashcards.openCreate({
 
 AI 制卡沿用用户在 Tau 中为「闪卡制作」分配的模型，不需要插件另外配置。用量、额度与授权方式和 [AI](ai.md#使用-tau-已有的模型分配) 中的 `requestCapability` 相同，用户撤销授权会取消进行中的生成。
 
-手机上可以查询和创建卡组与闪卡，也可以打开手动制卡窗口；AI 生成只有桌面支持，声明了 `android` 或 `ios` 的插件不要申请 `ai:flashcardGeneration`，见[多端适配](portability.md#各平台可用的接口)。
+桌面、Android 和 iOS 都支持手动制卡和复习。使用 Tau 的 AI 制卡时，宿主须启用 AI 并配置模型，见[多端适配](portability.md#各平台可用的接口)。
 
 ## 打开制卡窗口
 
@@ -124,8 +128,93 @@ const card = await context.flashcards.createCard({
 所有题型都可以附带 `explanation`（解析）、`hint`（提示）和 `referenceNotes`（参考笔记）。
 
 - 这些方法直接写入用户的数据，调用前确认这是用户想要的。
-- 闪卡属于用户，卸载插件不会删除。接口不提供修改和删除已有闪卡的能力。
+- 闪卡属于用户，卸载插件不会删除。插件不能改写已有闪卡的题目或删除闪卡。
 - 创建后，打开中的卡组、闪卡列表和计数会自动刷新。
+
+## 读取闪卡和今日队列
+
+使用 `@tau/plugins` 0.82.0 或更高版本。在 `manifest.json` 中按需声明权限和[对应平台的最低客户端版本](portability.md#闪卡复习)。读取题目、查询今日队列或预览排期只需要 `flashcards:readCards`。提交和撤销评分需要 `flashcards:review`。已有的卡组查询和制卡授权不包含这两项权限。
+
+```json
+{
+  "targets": {
+    "desktop": { "minAppVersion": "0.78.4" },
+    "android": { "minAppVersion": "0.13.3" },
+    "ios": { "minAppVersion": "0.13.3" }
+  },
+  "permissions": ["flashcards:readCards", "flashcards:review"]
+}
+```
+
+```ts
+const flashcards = context.flashcards;
+const matches = await flashcards.listCards({
+  deckId,
+  statuses: ["learning", "review"],
+  tag: "力学",
+  search: "加速度",
+  limit: 20,
+});
+const queue = await flashcards.getReviewQueue({ deckId, limit: 10 });
+const first = queue[0];
+if (first) {
+  const preview = await flashcards.previewReview(first.id);
+  // 选择「记得」时预计的下次复习时间
+  const nextReview = new Date(preview.good.dueTime);
+}
+```
+
+| 方法 | 返回内容 |
+| --- | --- |
+| `listCards(options?)` | 按最近更新时间倒序返回闪卡。筛选项都可省略，同时传入时取交集。`deckId` 只查本组，`tag` 精确匹配单个标签，`search` 搜索题干、补充说明和问答题答案。 |
+| `getCard(cardId)` | 获取单张闪卡。不存在时返回 `null`。 |
+| `getReviewQueue({ deckId?, limit? }?)` | 按 Tau 今日计划返回闪卡，包含学习步和当日配额内的新卡、旧卡，跳过暂停和搁置的卡。传入卡组时包含子卡组。队列为空时返回 `[]`。 |
+| `previewReview(cardId)` | 返回四档预计排期。每档包含 `dueTime`、间隔毫秒数 `intervalMs` 和是否进入短期学习步 `isInSessionStep`。预览不会写入记录，实际时间以评分回执为准。 |
+
+卡片包含 `id`、`deckId`、题干、补充说明、答案、解析、标签和难度。富文本答案和解析分别在 `data.answerRich` 和 `data.explanationRich` 中。分组填空按 `data.clozeGroup` 和每个空的 `group` 匹配。读取闪卡不会返回来源笔记正文或引用列表。
+
+进度字段包括 `status`（`new`、`learning`、`review`、`suspended`）、下次复习时间 `dueTime`、上次评分时间 `lastReviewTime`、复习次数 `reviewCount`、记忆稳定性 `memoryStability`、记忆难度 `memoryDifficulty` 和修订 `revision`。时间均为毫秒时间戳。尚未复习的卡片可能没有上次评分时间和记忆参数，值为 `null`。
+
+## 提交和撤销评分
+
+用户自行评分、插件判题和 AI 带练都可以调用同一个接口。插件可以提前复习尚未到期的卡，也可以完全自行选题。只想练习时，不调用 `submitReview` 即可。
+
+```ts
+import { PluginConflictError, type PluginContext, type PluginFlashcard,
+  type PluginFlashcardRating } from "@tau/plugins";
+
+async function recordAnswer(
+  context: PluginContext,
+  card: PluginFlashcard,
+  rating: PluginFlashcardRating
+) {
+  try {
+    const result = await context.flashcards.submitReview({
+      cardId: card.id,
+      rating,
+      expectedRevision: card.revision,
+    });
+    return { status: "saved" as const, result };
+  } catch (error) {
+    if (!(error instanceof PluginConflictError)) throw error;
+    const current = await context.flashcards.getCard(card.id);
+    return { status: "changed" as const, current };
+  }
+}
+```
+
+评分使用 `"again"`（忘记）、`"hard"`（模糊）、`"good"`（记得）或 `"easy"`（轻松）。授权后调用会直接写入一条正式复习记录，更新排期和统计，无须打开 Tau 的复习页。暂停的卡片不能评分。
+
+建议传入出题时的 `expectedRevision`，尤其是在等待 AI 返回时。卡片已变化、已删除或已暂停时会抛出 `PluginConflictError`。重新读取后再决定是否继续，不要把旧答案自动套到新题上。省略修订时按调用时的当前卡片评分。**重复调用可能记为多次复习**，结果不确定时先核对进度。
+
+评分回执包含 `cardId`、更新后的进度字段、`isInSessionStep`、是否触发易忘提醒 `leechTriggered`、是否自动暂停 `leechAutoSuspended`、本次搁置的同源卡编号 `buriedSiblingIds` 和 `undoToken`。队列是读取时的快照，想跟随最新计划时可重新调用 `getReviewQueue`。
+
+```ts
+// 在用户选择撤销时传入刚才评分回执中的凭据
+const restored = await context.flashcards.undoReview(result.undoToken);
+```
+
+撤销会恢复进度并返回恢复后的进度字段。凭据只对当前启用的插件和当前资料库有效，每张卡只保留最近一次评分的凭据。卡片或评分记录已变化、凭据已使用或失效时会抛出 `PluginConflictError`。不要持久化凭据以供重启后使用。
 
 ## AI 生成
 
